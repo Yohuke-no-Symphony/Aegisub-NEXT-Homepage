@@ -1,0 +1,59 @@
+---
+import SiteFooter from '../components/site/SiteFooter.astro'
+import SiteHeader from '../components/site/SiteHeader.astro'
+import { navigationCopy } from '../lib/navigation-copy'
+import { defaultLocale, languages, locales, sitePath, withBase } from '../lib/site'
+import type { Locale, Product, SiteView } from '../lib/site'
+import '../styles/site.css'
+
+interface Props {
+  locale: Locale
+  product?: Product
+  title: string
+  description: string
+  view?: SiteView
+}
+
+const { locale, product = 'desktop', title, description, view = 'home' } = Astro.props
+const pageUrl = new URL(sitePath(locale, view, product), Astro.site)
+const previewImage = product === 'desktop' ? 'desktop-dark.webp' : 'mobile-icon.webp'
+---
+
+<!doctype html>
+<html lang={languages[locale].tag}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={pageUrl.href} />
+    <meta property="og:image" content={new URL(withBase(`/media/${previewImage}`), Astro.site).href} />
+    <link rel="icon" href={withBase('/favicon.png')} type="image/png" />
+    <link rel="canonical" href={pageUrl.href} />
+    {locales.map((language) => (
+      <link rel="alternate" hreflang={languages[language].tag} href={new URL(sitePath(language, view, product), Astro.site).href} />
+    ))}
+    <link rel="alternate" hreflang="x-default" href={new URL(sitePath(defaultLocale, view, product), Astro.site).href} />
+    <script is:inline>
+      (() => {
+        try {
+          const theme = localStorage.getItem('starlight-theme')
+          if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+        } catch {
+          // CSS follows the system preference when storage is unavailable.
+        }
+      })()
+    </script>
+  </head>
+  <body class="site-body">
+    <a class="skip-link" href="#main-content">{navigationCopy[locale].skip}</a>
+    <SiteHeader {locale} {product} {view} />
+    <main id="main-content">
+      <slot />
+    </main>
+    <SiteFooter {locale} {product} />
+  </body>
+</html>

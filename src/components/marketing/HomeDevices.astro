@@ -1,0 +1,112 @@
+---
+import { desktopHero } from '../../lib/hero-media';
+import { marketingCopy } from '../../lib/marketing-copy';
+import { mobileMedia } from '../../lib/mobile-media';
+import { withBase, type Locale } from '../../lib/site';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const copy = marketingCopy[locale].comparison;
+const themes = ['light', 'dark'] as const;
+const mobileDevices = [
+  { kind: 'tablet', name: 'iPad', screenshot: mobileMedia.tabletScreenshot },
+  { kind: 'phone', name: 'iPhone', screenshot: mobileMedia.screenshot },
+] as const;
+---
+
+<figure class="home-devices" data-home-devices>
+  <div class:list={['home-device-stage', { 'home-device-stage--tablet': mobileMedia.tabletScreenshot }]}>
+    <div class="home-laptop">
+      <div class="home-comparison-screen" data-comparison-screen>
+        <img
+          src={withBase(desktopHero.dark)}
+          alt={copy.desktopAlt}
+          width={desktopHero.width}
+          height={desktopHero.height}
+          fetchpriority="high"
+          decoding="async"
+        />
+        <img
+          class="home-comparison-light"
+          src={withBase(desktopHero.light)}
+          alt=""
+          width={desktopHero.width}
+          height={desktopHero.height}
+          fetchpriority="high"
+          decoding="async"
+        />
+        <input
+          class="home-comparison-input"
+          type="range"
+          min="0"
+          max="100"
+          value="50"
+          aria-label={copy.label}
+          data-light-label={copy.light}
+          data-dark-label={copy.dark}
+          data-comparison-input
+          hidden
+        />
+        <span class="home-comparison-divider" aria-hidden="true"></span>
+        <span class="home-comparison-grip" aria-hidden="true"></span>
+      </div>
+    </div>
+
+    {mobileDevices.map(({ kind, name, screenshot }) => {
+      if (!screenshot && kind === 'tablet') return null;
+
+      const wide = screenshot && screenshot.width > screenshot.height;
+      const orientation = wide ? 'landscape' : 'portrait';
+      return (
+        <div class={`home-device home-${kind} home-device--${orientation}`}>
+          <div class:list={['home-device-screen', { 'home-device-screen--icon': !screenshot }]}>
+            {screenshot ? themes.map((theme) => (
+              <img
+                src={withBase(screenshot[theme])}
+                alt={`${copy.mobileAlt} · ${name}`}
+                width={screenshot.width}
+                height={screenshot.height}
+                data-device-theme={theme}
+                loading="lazy"
+                decoding="async"
+              />
+            )) : (
+              <img src={withBase('/media/mobile-icon.webp')} alt={copy.mobileIconAlt} width="512" height="512" decoding="async" />
+            )}
+          </div>
+        </div>
+      );
+    })}
+  </div>
+  <figcaption class="home-comparison-caption">
+    <span data-comparison-caption hidden>{copy.label}</span>
+    <noscript>{copy.light} / {copy.dark}</noscript>
+  </figcaption>
+</figure>
+
+<script>
+  for (const devices of document.querySelectorAll<HTMLElement>('[data-home-devices]')) {
+    const screen = devices.querySelector<HTMLElement>('[data-comparison-screen]');
+    const slider = screen?.querySelector<HTMLInputElement>('[data-comparison-input]');
+    const caption = devices.querySelector<HTMLElement>('[data-comparison-caption]');
+    const { lightLabel, darkLabel } = slider?.dataset ?? {};
+
+    if (!screen || !slider || !caption || !lightLabel || !darkLabel) {
+      continue;
+    }
+
+    const updateComparison = () => {
+      const light = slider.valueAsNumber;
+      screen.style.setProperty('--comparison-position', `${light}%`);
+      slider.setAttribute('aria-valuetext', `${lightLabel} ${light}%, ${darkLabel} ${100 - light}%`);
+    };
+
+    updateComparison();
+    slider.addEventListener('input', updateComparison);
+    slider.hidden = false;
+    caption.hidden = false;
+  }
+</script>

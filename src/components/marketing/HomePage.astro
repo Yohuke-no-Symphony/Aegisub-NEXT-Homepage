@@ -1,0 +1,191 @@
+---
+import { homeFeatures, marketingCopy } from '../../lib/marketing-copy';
+import { mobileMedia } from '../../lib/mobile-media';
+import { docsPath, downloadPath, products, withBase, type Locale } from '../../lib/site';
+import '../../styles/marketing.css';
+import DemoPlayer from './DemoPlayer.astro';
+import HomeDevices from './HomeDevices.astro';
+import McpDemo from './McpDemo.astro';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const copy = marketingCopy[locale];
+const mobileDemo = mobileMedia.demo;
+const modelVersion = '2026.10.25.14';
+const modelDocs = 'https://github.com/Yohuke-no-Symphony/Aegisub-NEXT-Koumori-Model/blob/33757ceb4c41ae143b4fada8a42f2b992e302183/docs';
+const numberFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+const training = copy.modelTraining;
+const trainingStats = [
+  { label: training.recordings, value: numberFormat.format(54) },
+  { label: training.intervals, value: numberFormat.format(11_220) },
+  { label: training.coverage, value: '≈' + numberFormat.format(49_507.595 / 3600), unit: training.hours },
+];
+---
+
+<article class="home-page">
+  <section class="site-shell home-hero" aria-labelledby="home-title">
+    <div class="home-hero-copy">
+      <span class="home-brand">AegiNext</span>
+      <h1 id="home-title">{copy.headline}</h1>
+      <p class="home-introduction">{copy.introduction}</p>
+      <div class="home-actions">
+        <a class="home-button home-button--primary" href={downloadPath(locale, 'desktop')}>
+          {copy.editions.desktop.download}
+        </a>
+        <a class="home-button" href={downloadPath(locale, 'mobile')}>{copy.editions.mobile.download}</a>
+      </div>
+    </div>
+    <HomeDevices {locale} />
+  </section>
+
+  <section class="site-shell home-section home-features" aria-labelledby="home-features-title">
+    <h2 id="home-features-title">{copy.featuresTitle}</h2>
+    <ul class="home-feature-list" role="list">
+      {homeFeatures.map((feature) => {
+        const { title, description } = copy.features[feature];
+        return (
+          <li>
+            <h3>{title}</h3>
+            <p>{description}</p>
+            {feature === 'styling' && (
+              <div class="home-feature-screenshots">
+                <img src={withBase('/media/sample-styles.webp')} alt={copy.styleScreenshotAlt} width="606" height="606" loading="lazy" decoding="async" />
+                <img src={withBase('/media/sample-effects.webp')} alt={copy.effectScreenshotAlt} width="606" height="606" loading="lazy" decoding="async" />
+              </div>
+            )}
+            {feature === 'mcp' && <McpDemo copy={copy.mcpDemo} />}
+          </li>
+        );
+      })}
+    </ul>
+  </section>
+
+  <section class="site-shell home-section home-showcase" aria-labelledby="home-demos-title">
+    <div class="home-showcase-copy">
+      <h2 id="home-demos-title">{copy.demosTitle}</h2>
+      <p>{copy.demoIntroduction}</p>
+      <section class="model-training" aria-labelledby="home-model-training-title">
+        <div class="model-training-heading">
+          <h3 id="home-model-training-title">{training.title}</h3>
+          <a href={modelDocs + '/generation-snap-training.md'}>Koumori {modelVersion}</a>
+        </div>
+        <dl class="model-training-stats">
+          {trainingStats.map(({ label, value, unit }) => (
+            <div>
+              <dt>{label}</dt>
+              <dd>{value}{unit && <span class="model-training-unit">{' '}{unit}</span>}</dd>
+            </div>
+          ))}
+        </dl>
+        <a class="model-training-source" href={modelDocs + '/model-history.md#L99-L120'}>{training.source}</a>
+      </section>
+    </div>
+    <div class="home-demos">
+      <DemoPlayer
+        src={withBase('/media/desktop-snapping.mp4')}
+        poster={withBase('/media/desktop-snapping.webp')}
+        width={498}
+        height={346}
+        title={copy.demos.desktop.title}
+        description={copy.demos.desktop.description}
+        playLabel={copy.playDemo}
+      />
+      {mobileDemo && (
+        <DemoPlayer
+          src={withBase(mobileDemo.src)}
+          poster={withBase(mobileDemo.poster)}
+          width={mobileDemo.width}
+          height={mobileDemo.height}
+          title={copy.demos.mobile.title}
+          description={copy.demos.mobile.description}
+          playLabel={copy.playDemo}
+        />
+      )}
+    </div>
+  </section>
+
+  <section class="site-shell home-section home-editions" aria-labelledby="home-editions-title">
+    <h2 id="home-editions-title">{copy.editionsTitle}</h2>
+    <div class="home-edition-grid">
+      {products.map((product) => {
+        const edition = copy.editions[product];
+        return (
+          <article class="home-edition">
+            <h3>{edition.name}</h3>
+            <p class="home-edition-platforms">{edition.platforms}</p>
+            <p>{edition.description}</p>
+            <div class="home-edition-links">
+              <a href={downloadPath(locale, product)}>{edition.download}</a>
+              <a href={docsPath(locale, product)}>{edition.guide}</a>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </section>
+</article>
+
+<style>
+  .model-training {
+    margin-block-start: 1.55rem;
+    padding-block-start: 1rem;
+    border-block-start: 1px solid var(--line);
+  }
+
+  .model-training-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+  }
+
+  .model-training-heading h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 650;
+  }
+
+  .model-training-heading a,
+  .model-training-source {
+    font-size: 0.86rem;
+    text-underline-offset: 0.2em;
+    color: var(--muted);
+  }
+
+  .model-training-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.8rem), 1fr));
+    gap: 0.9rem;
+    margin: 0.8rem 0 0.7rem;
+  }
+
+  .model-training-stats > div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 0.32rem;
+  }
+
+  .model-training-stats dt {
+    color: var(--muted);
+    font-size: 0.89rem;
+    line-height: 1.45;
+  }
+
+  .model-training-stats dd {
+    margin: 0;
+    font-size: clamp(1.26rem, 2.2vw, 1.8rem);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+
+  .model-training-unit {
+    font-size: 0.7em;
+    font-weight: 550;
+  }
+</style>

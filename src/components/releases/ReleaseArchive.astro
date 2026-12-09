@@ -1,0 +1,160 @@
+---
+import type { Locale, Product } from "../../lib/site";
+import { releaseCopy, releaseDate } from "../../lib/releases/copy";
+import { productReleases } from "../../lib/releases/data";
+import { renderReleaseNotes } from "../../lib/releases/markdown";
+import { githubReleasesUrl } from "../../lib/releases/model";
+import { releaseNoteText } from "../../lib/releases/note-overrides";
+
+interface Props {
+  locale: Locale;
+  product: Product;
+}
+
+const { locale, product } = Astro.props;
+const copy = releaseCopy[locale];
+const releases = (await productReleases(product)).toSorted((left, right) => right.publishedAt.localeCompare(left.publishedAt));
+const entries = await Promise.all(releases.map(async (release) => {
+  const { markdown, original } = releaseNoteText(locale, product, release);
+  const html = markdown ? await renderReleaseNotes(markdown, release, product) : "";
+  return { release, original, html };
+}));
+---
+
+<div class="archive">
+  <a class="github-link" href={githubReleasesUrl(product)}>{copy.github}</a>
+  {entries.length ? (
+    entries.map(({ release, original, html }) => (
+      <article class="release">
+        <header class="release-header">
+          <h2>{release.version}</h2>
+          <p>
+            <span>{copy.channels[release.channel]}</span>
+            <time datetime={release.publishedAt}>{releaseDate(locale, release.publishedAt)}</time>
+          </p>
+        </header>
+        <div class="release-content">
+          {html && original && <p class="note-label">{copy.original}</p>}
+          {html ? <div class="note-body" set:html={html} /> : <p class="note-label">{copy.noNotes}</p>}
+          <a class="github-link" href={release.url}>{copy.github}</a>
+        </div>
+      </article>
+    ))
+  ) : (
+    <p class="empty">{copy.noRelease}</p>
+  )}
+</div>
+
+<style>
+  .archive {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .github-link {
+    justify-self: start;
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .release {
+    display: grid;
+    grid-template-columns: minmax(10rem, 1fr) minmax(0, 3fr);
+    gap: 1rem 2rem;
+    padding-block: 1.5rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .release-header h2 {
+    font-size: clamp(1.5rem, 3vw, 2.2rem);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .release-header h2,
+  .release-header p,
+  .note-label,
+  .empty {
+    margin: 0;
+  }
+
+  .release-header p {
+    display: grid;
+    gap: 0.25rem;
+    margin-block-start: 0.5rem;
+  }
+
+  .release-header p,
+  .note-label,
+  .empty {
+    color: var(--muted);
+  }
+
+  .note-label,
+  .release-content > a {
+    font-size: 0.875rem;
+  }
+
+  .release-content {
+    min-width: 0;
+    display: grid;
+    gap: 1rem;
+    align-content: start;
+  }
+
+  .note-body {
+    display: flow-root;
+    overflow-wrap: anywhere;
+  }
+
+  .note-body > :global(:first-child) {
+    margin-block-start: 0;
+  }
+
+  .note-body > :global(:last-child) {
+    margin-block-end: 0;
+  }
+
+  .note-body :global(a) {
+    color: var(--text);
+    text-underline-offset: 0.2em;
+  }
+
+  .note-body :global(img) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .note-body :global(pre),
+  .note-body :global(table) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .note-body :global(pre) {
+    background: var(--surface-raised);
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    padding: 0.8rem 1rem;
+  }
+
+  .note-body :global(th),
+  .note-body :global(td) {
+    border: 1px solid var(--line);
+    padding: 0.35rem 0.6rem;
+  }
+
+  @media (max-width: 42rem) {
+    .release {
+      grid-template-columns: 1fr;
+    }
+
+    .release-header p {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem 0.75rem;
+    }
+  }
+</style>

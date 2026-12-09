@@ -1,0 +1,34 @@
+---
+import StandardLanguageSelect from '@astrojs/starlight/components/LanguageSelect.astro'
+import type { StarlightRouteData } from '@astrojs/starlight/route-data'
+import { getCollection } from 'astro:content'
+import { navigationCopy } from '../../lib/navigation-copy'
+import { defaultLocale, languages, locales, withBase } from '../../lib/site'
+
+const { starlightRoute } = Astro.locals as { starlightRoute: StarlightRouteData }
+const locale = locales.find((language) => language === starlightRoute.locale) ?? defaultLocale
+const [, ...documentPath] = starlightRoute.id.split('/')
+const entries = await getCollection('docs', ({ data }) => !data.draft)
+const options = locales.map((language) => {
+  const id = [language, ...documentPath].join('/')
+  return { language, id, exists: entries.some((entry) => entry.id === id) }
+})
+const hasDefault = options.some((option) => option.language === defaultLocale && option.exists)
+const untranslated = { 'zh-cn': '暂无译文', ja: '未翻訳', en: 'No translation' }
+---
+
+{hasDefault ? <StandardLanguageSelect /> : (
+  <select class="docs-language" aria-label={navigationCopy[locale].language} data-available-doc-language>
+    {options.map(({ language, id, exists }) => (
+      <option value={exists ? withBase(`${id}/`) : undefined} selected={language === locale} disabled={!exists}>
+        {languages[language].label}{!exists && ` · ${untranslated[locale]}`}
+      </option>
+    ))}
+  </select>
+)}
+
+<script>
+  for (const menu of document.querySelectorAll<HTMLSelectElement>('[data-available-doc-language]')) {
+    menu.addEventListener('change', () => window.location.assign(menu.value))
+  }
+</script>

@@ -1,0 +1,51 @@
+---
+interface Props {
+  src: string;
+  poster: string;
+  width: number;
+  height: number;
+  title: string;
+  description: string;
+  playLabel: string;
+}
+
+const { src, poster, width, height, title, description, playLabel } = Astro.props;
+---
+
+<figure class="product-demo" data-product-demo data-src={src}>
+  <div class="product-demo-frame">
+    <img src={poster} alt={title} width={width} height={height} loading="lazy" decoding="async" data-demo-poster />
+    <button class="product-demo-play" type="button" aria-label={`${playLabel} · ${title}`} hidden data-demo-play>
+      {playLabel}
+    </button>
+    <video aria-label={title} width={width} height={height} poster={poster} controls muted playsinline preload="none" tabindex="0" hidden data-demo-video></video>
+  </div>
+  <figcaption>
+    <strong>{title}</strong>
+    <span>{description}</span>
+    <noscript><a href={src}>{playLabel}</a></noscript>
+  </figcaption>
+</figure>
+
+<script>
+  for (const player of document.querySelectorAll<HTMLElement>('[data-product-demo]')) {
+    const button = player.querySelector<HTMLButtonElement>('[data-demo-play]');
+    const poster = player.querySelector<HTMLImageElement>('[data-demo-poster]');
+    const video = player.querySelector<HTMLVideoElement>('[data-demo-video]');
+    const src = player.dataset.src;
+
+    if (!button || !poster || !video || !src) {
+      continue;
+    }
+
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      video.src = src;
+      video.hidden = false;
+      poster.hidden = true;
+      button.hidden = true;
+      video.focus({ preventScroll: true });
+      void video.play().catch(() => undefined);
+    }, { once: true });
+  }
+</script>

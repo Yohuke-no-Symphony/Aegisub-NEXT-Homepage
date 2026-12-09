@@ -1,0 +1,14 @@
+---
+import HomePage from '../../components/marketing/HomePage.astro'
+import SiteLayout from '../../layouts/SiteLayout.astro'
+import { navigationCopy } from '../../lib/navigation-copy'
+import { locales, type Locale } from '../../lib/site'
+
+export const getStaticPaths = () => locales.map((locale) => ({ params: { locale } }))
+
+const { locale } = Astro.params as { locale: Locale }
+---
+
+<SiteLayout {locale} title="AegiNext" description={navigationCopy[locale].homeDescription}>
+  <HomePage {locale} />
+</SiteLayout>

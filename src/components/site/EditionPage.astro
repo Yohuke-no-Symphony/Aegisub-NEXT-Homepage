@@ -1,0 +1,28 @@
+---
+import { navigationCopy } from '../../lib/navigation-copy'
+import { products, sitePath } from '../../lib/site'
+import type { EditionView, Locale, Product } from '../../lib/site'
+
+interface Props {
+  locale: Locale
+  product: Product
+  view: EditionView
+}
+
+const { locale, product, view } = Astro.props
+const copy = navigationCopy[locale]
+---
+
+<article class="edition-page site-shell">
+  <header class="edition-heading">
+    <h1>{view === 'download' ? copy.download : copy.updates}</h1>
+    <nav class="edition-links" aria-label={copy.platformNav}>
+      {products.map((edition) => (
+        <a href={sitePath(locale, view, edition)} aria-current={edition === product ? 'page' : undefined}>
+          {copy.products[edition]}
+        </a>
+      ))}
+    </nav>
+  </header>
+  <slot />
+</article>

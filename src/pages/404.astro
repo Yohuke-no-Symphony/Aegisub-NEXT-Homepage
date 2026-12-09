@@ -1,0 +1,11 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro'
+import { defaultLocale, homePath } from '../lib/site'
+---
+
+<SiteLayout locale={defaultLocale} title="页面未找到 · AegiNext" description="页面未找到">
+  <div class="site-shell">
+    <h1>页面未找到</h1>
+    <p><a href={homePath(defaultLocale)}>回到 AegiNext 首页</a></p>
+  </div>
+</SiteLayout>

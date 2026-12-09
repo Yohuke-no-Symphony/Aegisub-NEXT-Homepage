@@ -1,0 +1,202 @@
+---
+import type { Locale, Product } from "../../lib/site";
+import { getAppleDownload } from "../../lib/releases/apple";
+import { downloadSize, releaseCopy, releaseDate } from "../../lib/releases/copy";
+import { productReleases } from "../../lib/releases/data";
+import { githubReleasesUrl, releaseChannels, type AssetPlatform } from "../../lib/releases/model";
+
+interface Props {
+  locale: Locale;
+  product: Product;
+}
+
+const { locale, product } = Astro.props;
+const copy = releaseCopy[locale];
+const releases = await productReleases(product);
+const channels = releaseChannels.map((channel) => ({
+  channel,
+  release: releases.find((entry) => entry.channel === channel),
+}));
+
+const platforms: AssetPlatform[] = product === "desktop" ? ["windows-x64", "mac-arm64"] : ["android-arm64"];
+if (product === "desktop" && channels.some(({ release }) => release?.assets["mac-x64"])) {
+  platforms.push("mac-x64");
+}
+const appleDownload = product === "mobile" ? getAppleDownload() : null;
+---
+
+<div id="download" class="downloads">
+  <div class="channel-grid">
+    {channels.map(({ channel, release }) => (
+      <article class="release-card">
+        <h2>{product === "mobile" && `${copy.platforms["android-arm64"]} · `}{copy.channels[channel]}</h2>
+        {release ? (
+          <>
+            <div class="version">
+              <strong>{release.version}</strong>
+              <time datetime={release.publishedAt}>{releaseDate(locale, release.publishedAt)}</time>
+            </div>
+            <ul class="installers">
+              {platforms.map((platform) => {
+                const asset = release.assets[platform];
+                const label = copy.platforms[platform];
+                return (
+                  <li>
+                    {asset ? (
+                      <a href={asset.url} aria-label={`${copy.download(label)} (${copy.channels[channel]} ${release.version})`}>
+                        <span>{label}</span>
+                        <span class="size">{downloadSize(locale, asset.size)}</span>
+                      </a>
+                    ) : (
+                      <span class="unavailable">
+                        <span>{label}</span>
+                        <span>{copy.noInstaller}</span>
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        ) : (
+          <p class="empty">{copy.noRelease}</p>
+        )}
+        <a class="release-link" href={release?.url ?? githubReleasesUrl(product)}>{copy.github}</a>
+      </article>
+    ))}
+  </div>
+  {product === "mobile" && (
+    <article class="release-card apple-card">
+      <h2>{copy.apple}</h2>
+      {appleDownload ? (
+        <a class="release-link" href={appleDownload.url}>
+          {appleDownload.service === "app-store" ? "App Store" : "TestFlight"}
+        </a>
+      ) : (
+        <p class="empty">{copy.noApple}</p>
+      )}
+    </article>
+  )}
+</div>
+
+<style>
+  .downloads {
+    display: grid;
+    gap: 1rem;
+    scroll-margin-top: 6rem;
+  }
+
+  .release-link {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .channel-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .release-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: clamp(1.1rem, 3vw, 1.65rem);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+  }
+
+  .release-card h2,
+  .empty {
+    margin: 0;
+  }
+
+  .release-card h2 {
+    font-size: 1.15rem;
+  }
+
+  .version {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.8rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .version strong {
+    font-size: clamp(1.45rem, 3vw, 2.05rem);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .version time,
+  .empty,
+  .unavailable {
+    color: var(--muted);
+  }
+
+  .installers {
+    display: grid;
+    gap: 0.55rem;
+    align-self: stretch;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .installers a,
+  .unavailable {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    padding: 0.65rem 0.8rem;
+  }
+
+  .installers a {
+    color: var(--accent-text);
+    background: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .installers a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .size,
+  .unavailable span:last-child,
+  .release-link,
+  time {
+    font-size: 0.875rem;
+  }
+
+  .size {
+    font-weight: 400;
+  }
+
+  .release-link {
+    margin-block-start: auto;
+  }
+
+  .apple-card {
+    flex-direction: row;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+
+  @media (max-width: 40rem) {
+    .channel-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

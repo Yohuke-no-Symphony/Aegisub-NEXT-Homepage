@@ -1,0 +1,21 @@
+---
+import ReleaseArchive from '../../../components/releases/ReleaseArchive.astro'
+import EditionPage from '../../../components/site/EditionPage.astro'
+import SiteLayout from '../../../layouts/SiteLayout.astro'
+import { navigationCopy } from '../../../lib/navigation-copy'
+import { locales, productNames, products } from '../../../lib/site'
+import type { Locale, Product } from '../../../lib/site'
+
+export const getStaticPaths = () => locales.flatMap((locale) => products.map((product) => ({
+  params: { locale, product },
+})))
+
+const { locale, product } = Astro.params as { locale: Locale; product: Product }
+const title = `${navigationCopy[locale].updates} · ${productNames[product]}`
+---
+
+<SiteLayout {locale} {product} {title} description={navigationCopy[locale].descriptions[product]} view="releases">
+  <EditionPage {locale} {product} view="releases">
+    <ReleaseArchive {locale} {product} />
+  </EditionPage>
+</SiteLayout>

@@ -1,0 +1,11 @@
+---
+import { downloadPath, homePath, locales, products } from '../../../lib/site'
+import type { Locale, Product } from '../../../lib/site'
+
+export const getStaticPaths = () => locales.flatMap((locale) => products.map((product) => ({
+  params: { locale, product },
+})))
+
+const { locale, product } = Astro.params as { locale: Locale; product: Product }
+return Astro.redirect(product === 'mobile' ? downloadPath(locale, product) : homePath(locale), 301)
+---

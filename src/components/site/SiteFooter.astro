@@ -1,0 +1,24 @@
+---
+import { navigationCopy } from '../../lib/navigation-copy'
+import { docsPath, homePath, releasePath, sourceRepositories } from '../../lib/site'
+import type { Locale, Product } from '../../lib/site'
+
+interface Props {
+  locale: Locale
+  product: Product
+}
+
+const { locale, product } = Astro.props
+const copy = navigationCopy[locale]
+---
+
+<footer class="site-footer">
+  <div class="footer-inner site-shell">
+    <a href={homePath(locale)} class="footer-brand" translate="no">AegiNext</a>
+    <div class="footer-links">
+      <a href={docsPath(locale, product)}>{copy.docs}</a>
+      <a href={releasePath(locale, product)}>{copy.updates}</a>
+      <a href={sourceRepositories[product]}>{copy.source}</a>
+    </div>
+  </div>
+</footer>

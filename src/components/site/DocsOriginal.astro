@@ -1,0 +1,16 @@
+---
+import type { StarlightRouteData } from '@astrojs/starlight/route-data'
+import { defaultLocale, locales, withBase } from '../../lib/site'
+
+const { starlightRoute } = Astro.locals as { starlightRoute: StarlightRouteData }
+const locale = locales.find((language) => language === starlightRoute.locale) ?? defaultLocale
+const copy = {
+  'zh-cn': { notice: '这篇教程暂无对应译文。', original: '查看原文' },
+  ja: { notice: 'このガイドはまだ翻訳されていません。', original: '原文を読む' },
+  en: { notice: 'This guide has not been translated yet.', original: 'Read the original' },
+}[locale]
+---
+
+<aside class="docs-original">
+  {copy.notice} <a href={withBase(`${starlightRoute.entry.id}/`)}>{copy.original}</a>
+</aside>

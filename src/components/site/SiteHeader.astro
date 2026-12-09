@@ -1,0 +1,93 @@
+---
+import { navigationCopy } from '../../lib/navigation-copy'
+import { docsPath, downloadPath, homePath, languages, locales, releasePath, sitePath, withBase } from '../../lib/site'
+import type { Locale, Product, SiteView } from '../../lib/site'
+
+interface Props {
+  locale: Locale
+  product: Product
+  view: SiteView
+}
+
+const { locale, product, view } = Astro.props
+const copy = navigationCopy[locale]
+---
+
+<header class="site-header">
+  <div class="header-inner site-shell">
+    <a class="site-brand" href={homePath(locale)}>
+      <img src={withBase('/media/desktop-icon.webp')} alt="" width="32" height="32" />
+      <span translate="no">AegiNext</span>
+    </a>
+    <nav class="site-links" aria-label={copy.mainNav}>
+      <a href={downloadPath(locale, product)} aria-current={view === 'download' ? 'page' : undefined}>{copy.download}</a>
+      <a href={releasePath(locale, product)} aria-current={view === 'releases' ? 'page' : undefined}>{copy.updates}</a>
+      <a href={docsPath(locale, product)}>{copy.docs}</a>
+    </nav>
+    <div class="site-preferences">
+      <details class="language-picker">
+        <summary aria-label={`${copy.language} · ${languages[locale].label}`}>
+          {languages[locale].shortLabel}
+          <span class="small-chevron" aria-hidden="true"></span>
+        </summary>
+        <ul>
+          {locales.map((language) => (
+            <li>
+              <a href={sitePath(language, view, product)} lang={languages[language].tag} hreflang={languages[language].tag}
+                aria-current={locale === language ? 'page' : undefined}>
+                {languages[language].label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </details>
+      <label class="theme-picker" data-theme-picker hidden>
+        <span class="appearance-icon" aria-hidden="true"></span>
+        <select aria-label={copy.theme} data-theme-select>
+          <option value="auto">{copy.systemTheme}</option>
+          <option value="light">{copy.lightTheme}</option>
+          <option value="dark">{copy.darkTheme}</option>
+        </select>
+        <span class="small-chevron" aria-hidden="true"></span>
+      </label>
+    </div>
+  </div>
+</header>
+
+<script>
+  const themeSelect = document.querySelector<HTMLSelectElement>('[data-theme-select]')
+  const themePicker = document.querySelector<HTMLElement>('[data-theme-picker]')
+
+  if (themeSelect && themePicker) {
+    const storageKey = 'starlight-theme'
+    themeSelect.value = document.documentElement.dataset.theme ?? 'auto'
+    themePicker.hidden = false
+
+    themeSelect.addEventListener('change', () => {
+      const theme = themeSelect.value
+      if (theme === 'light' || theme === 'dark') {
+        document.documentElement.dataset.theme = theme
+      } else {
+        delete document.documentElement.dataset.theme
+      }
+      try {
+        localStorage.setItem(storageKey, theme === 'auto' ? '' : theme)
+      } catch {
+        // The active page still responds to the selection.
+      }
+    })
+  }
+
+  const languagesMenu = document.querySelector<HTMLDetailsElement>('.language-picker')
+  if (languagesMenu) {
+    document.addEventListener('pointerdown', (event) => {
+      if (event.target instanceof Node && !languagesMenu.contains(event.target)) languagesMenu.open = false
+    })
+    languagesMenu.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && languagesMenu.open) {
+        languagesMenu.open = false
+        languagesMenu.querySelector('summary')?.focus()
+      }
+    })
+  }
+</script>
