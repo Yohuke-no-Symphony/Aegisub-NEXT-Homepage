@@ -1,0 +1,472 @@
+---
+import type { DemoControlsCopy, DslDemoCopy } from '../../lib/marketing-copy';
+import source from '../../examples/homepage-pop.aegifx?raw';
+import DesktopDemoPreview from './DesktopDemoPreview.astro';
+import DslInstanceTimeline from './DslInstanceTimeline.astro';
+import FeatureDemo from './FeatureDemo.astro';
+
+interface Props {
+  copy: DslDemoCopy;
+  controls: DemoControlsCopy;
+}
+
+const { copy, controls } = Astro.props;
+const keywords = /\b(?:effect|version|short-clip|compress|var|label|scope|subtitle|segment|fixed|flex|pingpong|at|scale|base|factor|end)\b/;
+const numbers = /\b\d+(?:\.\d+)?(?:ms)?\b/;
+const strings = /"[^"]*"/;
+const tokenizer = new RegExp(`(${strings.source}|${keywords.source}|${numbers.source})`, 'g');
+const lines = source.trimEnd().split('\n');
+const completionLine = '    segment rest flex 1';
+const segmentPrefix = '    segment rest ';
+const tokenClass = (token: string) => {
+  if (strings.test(token)) return 'dsl-string';
+  if (keywords.test(token)) return 'dsl-keyword';
+  if (numbers.test(token)) return 'dsl-number';
+};
+---
+
+<FeatureDemo title={copy.library} {controls} description={copy.description}>
+  <div class="desktop-demo dsl-demo" data-dsl-demo data-dsl-phase="adjusted" data-instance-stage="elastic">
+    <div class="dsl-workbench">
+      <div class="dsl-library" aria-hidden="true">
+        <p class="desktop-demo-heading">{copy.scripts}</p>
+        <span class="dsl-library-selection">{copy.scriptName}</span>
+      </div>
+      <div class="dsl-editor">
+        <div class="dsl-editor-name" aria-hidden="true">
+          <span>{copy.name}</span><span class="desktop-demo-field">{copy.scriptName}</span>
+        </div>
+        <pre class="dsl-source" aria-label={copy.scripts}>{lines.map((line, index) => (
+          <span
+            class="dsl-line"
+            data-dsl-line
+            data-length={line.length}
+            data-completion-prefix={line === completionLine ? segmentPrefix.length : undefined}
+          >
+            <span class="dsl-line-number" aria-hidden="true">{index + 1}</span>
+            <code>{line.split(tokenizer).map((token, part) => (
+              <span class={part % 2 === 1 ? tokenClass(token) : undefined}>{token}</span>
+            ))}</code>
+            {line === completionLine && (
+              <span class="dsl-completions" aria-hidden="true">
+                <span class="dsl-completion">
+                  <span class="dsl-completion-label">fixed 300ms</span>
+                  <span class="dsl-completion-hint">{copy.fixedCompletionHint}</span>
+                </span>
+                <span class="dsl-completion">
+                  <span class="dsl-completion-label">flex 1</span>
+                  <span class="dsl-completion-hint">{copy.flexCompletionHint}</span>
+                </span>
+              </span>
+            )}
+          </span>
+        ))}</pre>
+      </div>
+      <div class="dsl-preview" aria-hidden="true">
+        <div class="dsl-preview-settings">
+          <span>{copy.previewText}</span><span class="desktop-demo-field">{copy.sampleText}</span>
+          <span>{copy.previewDuration}</span><span class="desktop-demo-field" data-dsl-duration>1.20</span>
+          <span>{copy.previewStyle}</span><span class="desktop-demo-field desktop-demo-field--choice">{copy.sampleStyle}</span>
+        </div>
+        <DesktopDemoPreview mode="canvas" caption={copy.sampleText} />
+        <div class="dsl-transport">
+          <span class="dsl-transport-play"></span>
+          <span>↻</span>
+          <span class="dsl-time" data-dsl-time>00:00.300 / 00:01.200</span>
+          <span class="dsl-scrubber"></span>
+        </div>
+        <div class="dsl-parameter">
+          <span>Strength</span><span class="desktop-demo-field" data-dsl-strength>1.55</span>
+        </div>
+      </div>
+    </div>
+    <DslInstanceTimeline {copy} />
+  </div>
+</FeatureDemo>
+
+<script>
+  import { demoProgress, interpolate, mountDemo } from '../../lib/demo-playback';
+
+  const defaultStrength = 1.2;
+  const adjustedStrength = 1.55;
+  const nativeScale = 1.1;
+  const legDuration = 300;
+  const fixedDuration = legDuration * 2;
+  const initialDuration = 2000;
+  const trimmedDuration = 1200;
+  const rulerDuration = 2400;
+  const typingStart = 220;
+  const typingEnd = 2600;
+  const formatTime = (milliseconds: number) => `00:${(milliseconds / 1000).toFixed(3).padStart(6, '0')}`;
+
+  for (const demo of document.querySelectorAll<HTMLElement>('[data-dsl-demo]')) {
+    const parameter = demo.querySelector<HTMLElement>('[data-dsl-strength]');
+    const time = demo.querySelector<HTMLElement>('[data-dsl-time]');
+    const durationReadout = demo.querySelector<HTMLElement>('[data-dsl-duration]');
+    const flexTime = demo.querySelector<HTMLElement>('[data-dsl-flex-time]');
+    const lines = [...demo.querySelectorAll<HTMLElement>('[data-dsl-line]')].map((element) => ({
+      element,
+      length: Number(element.dataset.length),
+      lastCount: -1,
+    }));
+    if (!parameter || !time || !durationReadout || !flexTime) continue;
+
+    let total = 0;
+    let completionCaret = 0;
+    let insertedCharacters = 0;
+    let completionRow: HTMLElement | undefined;
+    for (const line of lines) {
+      const prefix = line.element.dataset.completionPrefix;
+      if (prefix !== undefined) {
+        completionRow = line.element;
+        completionCaret = total + Number(prefix);
+        insertedCharacters = line.length - Number(prefix);
+      }
+      total += line.length + 1;
+    }
+    const typedCharacters = total - insertedCharacters;
+    const completionDuration = completionRow ? 1150 : 0;
+    const completionOpen = interpolate(typingStart, typingEnd, completionCaret / typedCharacters);
+    const completionAccept = completionOpen + completionDuration;
+    const writingEnd = typingEnd + completionDuration;
+    const defaultPreview = writingEnd + 400;
+    const parameterEdit = defaultPreview + 1450;
+    const adjustedPreview = parameterEdit + 400;
+    const applied = adjustedPreview + 1050;
+    const disabled = applied + 1300;
+    const reordered = disabled + 1200;
+    const elastic = reordered + 1350;
+    const trimStart = elastic + 800;
+    const trimEnd = trimStart + 1550;
+
+    mountDemo(demo, trimEnd + 1550, (elapsed) => {
+      const proposing = elapsed >= completionOpen && elapsed < completionAccept;
+      const accepted = elapsed >= completionAccept;
+      const typingTime = accepted ? elapsed - completionDuration : elapsed;
+      const typedWithoutCompletion = Math.floor(typedCharacters * demoProgress(typingTime, typingStart, typingEnd));
+      let typed = proposing ? completionCaret : typedWithoutCompletion;
+      if (accepted) typed = Math.max(typed, completionCaret) + insertedCharacters;
+
+      completionRow?.toggleAttribute('data-completing', proposing);
+      completionRow?.toggleAttribute('data-select-flex', proposing && elapsed >= completionOpen + 510);
+      for (const line of lines) {
+        const count = Math.min(line.length, Math.max(0, typed));
+        if (count !== line.lastCount) {
+          line.element.style.setProperty('--dsl-typed', `${count}ch`);
+          line.lastCount = count;
+        }
+        line.element.toggleAttribute('data-dsl-caret', elapsed < writingEnd && typed >= 0 && typed <= line.length);
+        typed -= line.length + 1;
+      }
+
+      const phase = elapsed < writingEnd ? 'writing'
+        : elapsed < parameterEdit ? 'default'
+        : elapsed < adjustedPreview ? 'editing'
+        : 'adjusted';
+      if (demo.dataset.dslPhase !== phase) {
+        demo.dataset.dslPhase = phase;
+        parameter.textContent = phase === 'editing' || phase === 'adjusted' ? adjustedStrength.toFixed(2) : defaultStrength.toFixed(2);
+      }
+
+      const previewTime = elapsed < defaultPreview ? 0
+        : elapsed < parameterEdit ? Math.min(elapsed - defaultPreview, 800)
+        : elapsed < adjustedPreview ? 0
+        : Math.min(elapsed - adjustedPreview, legDuration);
+      const pulse = Math.max(0, 1 - Math.abs(previewTime - legDuration) / legDuration);
+      const strength = elapsed >= adjustedPreview ? adjustedStrength : defaultStrength;
+      const stage = elapsed < applied ? 'editor' : elapsed < disabled ? 'applied'
+        : elapsed < reordered ? 'disabled' : elapsed < elastic ? 'reordered' : 'elastic';
+      if (demo.dataset.instanceStage !== stage) demo.dataset.instanceStage = stage;
+
+      const scriptedScale = 1 + (strength - 1) * pulse;
+      const scale = stage === 'editor' ? scriptedScale
+        : stage === 'disabled' || stage === 'reordered' ? nativeScale : nativeScale * scriptedScale;
+      const instanceDuration = interpolate(initialDuration, trimmedDuration, demoProgress(elapsed, trimStart, trimEnd));
+      const remaining = `${((instanceDuration - fixedDuration) / 1000).toFixed(2)}s`;
+      if (flexTime.textContent !== remaining) flexTime.textContent = remaining;
+      demo.style.setProperty('--dsl-instance-width', `${instanceDuration / rulerDuration * 100}%`);
+      demo.style.setProperty('--dsl-fixed-width', `${fixedDuration / instanceDuration * 100}%`);
+      demo.style.setProperty('--caption-scale', String(scale));
+      demo.style.setProperty('--dsl-position', `${previewTime / instanceDuration * 100}%`);
+
+      const duration = (instanceDuration / 1000).toFixed(2);
+      if (durationReadout.textContent !== duration) durationReadout.textContent = duration;
+      const timecode = `${formatTime(previewTime)} / ${formatTime(instanceDuration)}`;
+      if (time.textContent !== timecode) time.textContent = timecode;
+    });
+  }
+</script>
+
+<style>
+  .dsl-demo {
+    --caption-scale: 1.705;
+    --caption-size: clamp(0.68rem, 1.1vw, 1rem);
+    --dsl-position: 25%;
+    --code-gutter: 1.65rem;
+    container-type: inline-size;
+  }
+
+  .dsl-workbench {
+    display: grid;
+    grid-template-columns: minmax(4.6rem, 0.65fr) minmax(0, 2.4fr) minmax(9rem, 1.42fr);
+  }
+
+  .dsl-library {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-inline-size: 0;
+    padding-block-end: 0.3rem;
+    border-inline-end: 1px solid var(--desktop-grid);
+    background: var(--desktop-surface);
+  }
+
+  .dsl-library-selection {
+    display: block;
+    margin: 0 0.36rem;
+    padding: 0.28rem 0.32rem;
+    border-radius: 0.22rem;
+    background: var(--desktop-track-selected);
+    font-size: 0.67rem;
+    overflow-wrap: anywhere;
+  }
+
+  .dsl-editor {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+
+  .dsl-editor-name,
+  .dsl-parameter {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.42rem;
+    color: var(--desktop-muted);
+    font-size: 0.68rem;
+  }
+
+  .dsl-source {
+    flex: 1;
+    overflow-x: auto;
+    margin: 0;
+    padding: 0.37rem 0 0.55rem;
+    border-block-start: 1px solid var(--desktop-grid);
+    background: var(--desktop-surface);
+    color: var(--desktop-text);
+    font: 0.66rem/1.5 ui-monospace, 'SF Mono', Consolas, monospace;
+    tab-size: 4;
+    white-space: pre;
+  }
+
+  .dsl-line {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--code-gutter) max-content;
+    min-block-size: 1.5em;
+    inline-size: min-content;
+    min-inline-size: 100%;
+  }
+
+  .dsl-line-number {
+    padding-inline-end: 0.44rem;
+    color: var(--desktop-muted);
+    text-align: end;
+    user-select: none;
+  }
+
+  .dsl-line code {
+    clip-path: inset(0 max(0px, calc(100% - var(--dsl-typed, 150ch))) 0 0);
+    font: inherit;
+  }
+
+  .dsl-line[data-dsl-caret]::after {
+    position: absolute;
+    inset-block: 0.12em;
+    inset-inline-start: calc(var(--code-gutter) + var(--dsl-typed));
+    inline-size: 1px;
+    background: var(--desktop-selection);
+    content: '';
+  }
+
+  .dsl-completions {
+    position: absolute;
+    z-index: 1;
+    inset-block-end: 100%;
+    inset-inline-start: clamp(0px, var(--code-gutter) + var(--dsl-typed), 100% - var(--completion-width));
+    display: none;
+    inline-size: var(--completion-width);
+    padding: 0.16rem;
+    border: 1px solid var(--desktop-grid);
+    border-radius: 0.35rem;
+    background: var(--desktop-panel);
+    box-shadow: 0 0.22rem 0.75rem rgb(0 0 0 / 24%);
+    white-space: normal;
+  }
+
+  .dsl-line[data-completion-prefix] {
+    --completion-width: min(100%, 13.75rem);
+  }
+
+  .dsl-line[data-completing] .dsl-completions {
+    display: grid;
+  }
+
+  .dsl-completion {
+    display: grid;
+    gap: 0.12rem;
+    padding: 0.26rem 0.38rem;
+    border-radius: 0.22rem;
+  }
+
+  .dsl-completion-hint {
+    color: var(--desktop-muted);
+    font: 0.66rem/1.3 var(--site-font);
+  }
+
+  .dsl-line:not([data-select-flex]) .dsl-completion:first-child,
+  .dsl-line[data-select-flex] .dsl-completion:last-child {
+    background: var(--desktop-track-selected);
+  }
+
+  .dsl-string {
+    color: light-dark(#285e31, #a4d993);
+  }
+
+  .dsl-keyword {
+    color: light-dark(#573bad, #c2aeff);
+  }
+
+  .dsl-number {
+    color: light-dark(#85521f, #f2bd84);
+  }
+
+  .dsl-preview {
+    display: grid;
+    align-content: start;
+    min-inline-size: 0;
+    padding: 0.42rem;
+    border-inline-start: 1px solid var(--desktop-grid);
+  }
+
+  .dsl-preview-settings {
+    display: grid;
+    grid-template-columns: minmax(2.45rem, auto) minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.3rem;
+    row-gap: 0.22rem;
+    margin-block-end: 0.4rem;
+    color: var(--desktop-muted);
+    font-size: 0.66rem;
+  }
+
+  .dsl-transport {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: 0.22rem 0.35rem;
+    padding-block: 0.34rem;
+    color: var(--desktop-muted);
+    font-size: 0.68rem;
+  }
+
+  .dsl-transport-play {
+    inline-size: 0.47rem;
+    block-size: 0.53rem;
+    background: currentColor;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+
+  .dsl-time {
+    justify-self: end;
+    font: 0.58rem ui-monospace, monospace;
+    white-space: nowrap;
+  }
+
+  .dsl-scrubber {
+    position: relative;
+    grid-column: 1 / -1;
+    inline-size: 100%;
+    block-size: 2px;
+    background: var(--desktop-grid);
+  }
+
+  .dsl-scrubber::after {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: var(--dsl-position);
+    inline-size: 0.4rem;
+    block-size: 0.4rem;
+    border-radius: 50%;
+    background: var(--desktop-selection);
+    transform: translate(-50%, -50%);
+    content: '';
+  }
+
+  .dsl-parameter {
+    padding: 0.22rem 0 0;
+    border-block-start: 1px solid var(--desktop-grid);
+  }
+
+  .dsl-parameter .desktop-demo-field {
+    font-family: ui-monospace, monospace;
+  }
+
+  [data-dsl-phase='writing'] .dsl-parameter {
+    visibility: hidden;
+  }
+
+  [data-dsl-phase='editing'] .dsl-parameter .desktop-demo-field {
+    outline: 1px solid var(--desktop-selection);
+    background: var(--desktop-track-selected);
+  }
+
+  @container (max-width: 34rem) {
+    .dsl-workbench {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dsl-library {
+      flex-direction: row;
+      align-items: center;
+      padding-block-end: 0;
+      border-block-end: 1px solid var(--desktop-grid);
+      border-inline-end: 0;
+    }
+
+    .dsl-preview {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+      align-items: center;
+      gap: 0.3rem 0.46rem;
+      border-block-start: 1px solid var(--desktop-grid);
+      border-inline-start: 0;
+    }
+
+    .dsl-preview-settings {
+      margin-block-end: 0;
+    }
+
+    .dsl-transport {
+      grid-area: 2 / 2;
+    }
+
+    .dsl-parameter {
+      grid-area: 2 / 1;
+    }
+  }
+
+  @container (max-width: 22rem) {
+    .dsl-source {
+      --code-gutter: 1.2rem;
+      font-size: 0.62rem;
+    }
+
+    .dsl-preview-settings {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 0.14rem;
+    }
+  }
+</style>

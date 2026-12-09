@@ -1,0 +1,63 @@
+.desktop-demo {
+  --desktop-surface: light-dark(#f2f5fa, #131a26);
+  --desktop-panel: light-dark(#f7f8fc, #1e222f);
+  --desktop-track: light-dark(#e2e9f3, #202c40);
+  --desktop-track-selected: light-dark(#bed5f4, #354c73);
+  --desktop-action: light-dark(#e0e5ee, #424956);
+  --desktop-text: light-dark(#263247, #dde3ee);
+  --desktop-muted: light-dark(#50607a, #a4b1c6);
+  --desktop-grid: light-dark(#c4cedc, #334155);
+  --desktop-selection: light-dark(#365ba8, #a5b8ff);
+  --desktop-playhead: light-dark(#b52542, #ff6b7a);
+  --desktop-snap-fill: light-dark(rgb(57 94 172 / 16%), rgb(77 144 255 / 19%));
+  --desktop-snap-border: light-dark(#305dad, #9dc4ff);
+  color: var(--desktop-text);
+  background: var(--desktop-panel);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.desktop-demo-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  min-block-size: 1.8rem;
+  margin: 0;
+  padding: 0.28rem 0.55rem;
+  background: var(--desktop-panel);
+  color: var(--desktop-muted);
+  font-weight: 650;
+  line-height: 1.24;
+}
+
+.desktop-demo-field {
+  display: flex;
+  align-items: center;
+  gap: 0.27rem;
+  min-inline-size: 0;
+  min-block-size: 1.45rem;
+  padding: 0.16rem 0.33rem;
+  overflow: hidden;
+  border: 1px solid var(--desktop-grid);
+  border-radius: 0.23rem;
+  background: var(--desktop-surface);
+  color: var(--desktop-text);
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+
+.desktop-demo-field--choice {
+  justify-content: space-between;
+}
+
+.desktop-demo-field--choice::after {
+  flex: none;
+  inline-size: 0.3rem;
+  block-size: 0.3rem;
+  margin: -0.15rem 0.04rem 0;
+  border-inline-end: 1px solid currentColor;
+  border-block-end: 1px solid currentColor;
+  transform: rotate(45deg);
+  content: '';
+}

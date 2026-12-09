@@ -1,0 +1,253 @@
+---
+import type { DemoControlsCopy, StyleDemoCopy } from '../../lib/marketing-copy';
+import DesktopDemoPreview from './DesktopDemoPreview.astro';
+import DesktopEffectTimeline from './DesktopEffectTimeline.astro';
+import FeatureDemo from './FeatureDemo.astro';
+
+interface Props {
+  copy: StyleDemoCopy;
+  controls: DemoControlsCopy;
+}
+
+const { copy, controls } = Astro.props;
+const caption = '估计早被举报了吧';
+---
+
+<FeatureDemo title={copy.effects} {controls} description={copy.description}>
+  <div class="desktop-demo style-demo" data-style-demo data-fill="gold" data-keys="2" data-script="true" aria-hidden="true">
+    <div class="style-workbench">
+      <div class="style-video-panel">
+        <p class="desktop-demo-heading">{copy.preview}</p>
+        <DesktopDemoPreview mode="video" {caption} />
+      </div>
+      <div class="style-effect-panel">
+        <p class="desktop-demo-heading style-tab">{copy.effects}</p>
+        <div class="style-playhead-time">
+          <span>{copy.playhead}</span> <span data-style-time>00:26.680</span>
+        </div>
+        <div class="style-effect-fields">
+          <span>{copy.scope}</span><span class="desktop-demo-field desktop-demo-field--choice">{copy.whole}</span>
+          <span>{copy.state}</span><span class="desktop-demo-field desktop-demo-field--choice">{copy.normal}</span>
+        </div>
+        <div class="style-effect-group">▾ {copy.transform}</div>
+        <div class="style-property">
+          <span>{copy.position}</span>
+          <div class="style-axes">
+            <span>X <span class="desktop-demo-field">960</span></span>
+            <span>Y <span class="desktop-demo-field">990</span></span>
+          </div>
+          <div class="style-actions"><span>⚙</span><span>◆</span><span>↶</span></div>
+        </div>
+        <div class="style-property style-property-scale">
+          <span>{copy.scale}</span>
+          <div class="style-axes">
+            <span>X <span class="desktop-demo-field" data-style-scale>1.18</span></span>
+            <span>Y <span class="desktop-demo-field" data-style-scale>1.18</span></span>
+          </div>
+          <div class="style-actions"><span>⚙</span><span class="style-key-control">◆</span><span>↶</span></div>
+        </div>
+        <div class="style-effect-group">▸ {copy.typography}</div>
+        <div class="style-effect-group">▾ {copy.fill}</div>
+        <div class="style-property style-property-color">
+          <span>{copy.color}</span>
+          <span class="desktop-demo-field"><span class="style-swatch"></span><span data-style-color>#FFD777FF</span></span>
+          <div class="style-actions"><span>⚙</span><span>◆</span><span>↶</span></div>
+        </div>
+        <div class="style-effect-group">▸ {copy.outline}</div>
+      </div>
+    </div>
+    <DesktopEffectTimeline {copy} {caption} />
+  </div>
+</FeatureDemo>
+
+<script>
+  import { demoProgress, interpolate, mountDemo } from '../../lib/demo-playback';
+
+  for (const demo of document.querySelectorAll<HTMLElement>('[data-style-demo]')) {
+    const readouts = [...demo.querySelectorAll<HTMLElement>('[data-style-scale]')];
+    const timecode = demo.querySelector<HTMLElement>('[data-style-time]');
+    const color = demo.querySelector<HTMLElement>('[data-style-color]');
+    if (!timecode || !color) continue;
+
+    mountDemo(demo, 6700, (elapsed) => {
+      const fill = elapsed >= 840 ? 'gold' : 'white';
+      if (demo.dataset.fill !== fill) {
+        demo.dataset.fill = fill;
+        color.textContent = fill === 'gold' ? '#FFD777FF' : '#FFFFFFFF';
+      }
+      const keys = elapsed >= 2960 ? '2' : elapsed >= 1800 ? '1' : '0';
+      if (demo.dataset.keys !== keys) demo.dataset.keys = keys;
+      demo.toggleAttribute('data-key-pressed', (elapsed >= 1800 && elapsed < 1980) || (elapsed >= 2960 && elapsed < 3140));
+      const script = String(elapsed >= 3570);
+      if (demo.dataset.script !== script) demo.dataset.script = script;
+
+      const seek = demoProgress(elapsed, 2020, 2960);
+      const playback = demoProgress(elapsed, 4060, 5620);
+      const playing = elapsed >= 4060;
+      const time = playing ? interpolate(24.76, 26.68, playback) : interpolate(24.98, 26.68, seek);
+      const progress = demoProgress(time, 24.98, 26.68);
+      const scale = keys === '2' ? 1 + 0.18 * (1 - (1 - progress) ** 2) : 1 + 0.18 * seek;
+      const opacity = playing ? demoProgress(time, 24.76, 25.38) : 1;
+      demo.style.setProperty('--effect-playhead', `${(time - 24) / 4 * 100}%`);
+      demo.style.setProperty('--caption-scale', String(scale));
+      demo.style.setProperty('--caption-opacity', String(opacity));
+
+      const value = scale.toFixed(2);
+      for (const readout of readouts) {
+        if (readout.textContent !== value) readout.textContent = value;
+      }
+      const timeLabel = '00:' + time.toFixed(3);
+      if (timecode.textContent !== timeLabel) timecode.textContent = timeLabel;
+    });
+  }
+</script>
+
+<style>
+  .style-demo {
+    --effect-playhead: 67%;
+    --caption-size: clamp(0.82rem, 1.65vw, 1.44rem);
+    --caption-scale: 1.18;
+    container-type: inline-size;
+  }
+
+  [data-fill='gold'] {
+    --caption-fill: #ffd777;
+  }
+
+  .style-workbench {
+    display: grid;
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+  }
+
+  .style-video-panel {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-inline-size: 0;
+    border-inline-end: 1px solid var(--desktop-grid);
+    background: var(--desktop-surface);
+  }
+
+  .style-effect-panel {
+    min-inline-size: 0;
+    padding-block-end: 0.25rem;
+    font-size: 0.67rem;
+  }
+
+  .style-tab {
+    color: var(--desktop-selection);
+  }
+
+  .style-playhead-time {
+    padding: 0.03rem 0.48rem 0.36rem;
+    color: var(--desktop-muted);
+    font-size: 0.63rem;
+  }
+
+  .style-playhead-time span:last-child {
+    font-family: ui-monospace, monospace;
+    white-space: nowrap;
+  }
+
+  .style-effect-fields {
+    display: grid;
+    grid-template-columns: minmax(3.2rem, 0.6fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 0.24rem 0.35rem;
+    padding: 0 0.45rem 0.35rem;
+    color: var(--desktop-muted);
+  }
+
+  .style-effect-group {
+    padding: 0.22rem 0.45rem;
+    border-block-start: 1px solid var(--desktop-grid);
+    color: var(--desktop-muted);
+    font-weight: 650;
+  }
+
+  .style-property {
+    display: grid;
+    grid-template-columns: minmax(2.3rem, 0.66fr) minmax(0, 2fr) auto;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.17rem 0.42rem;
+    border-block-start: 1px solid color-mix(in srgb, var(--desktop-grid) 60%, transparent);
+  }
+
+  .style-property > span:first-child {
+    color: var(--desktop-muted);
+  }
+
+  .style-axes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0.23rem;
+  }
+
+  .style-axes > span {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.13rem;
+    min-inline-size: 0;
+  }
+
+  .style-axes .desktop-demo-field,
+  .style-property-color .desktop-demo-field {
+    font: 0.63rem ui-monospace, monospace;
+  }
+
+  .style-actions {
+    display: flex;
+    gap: 0.09rem;
+  }
+
+  .style-actions span {
+    display: grid;
+    place-items: center;
+    inline-size: 0.9rem;
+    block-size: 1rem;
+    border-radius: 0.22rem;
+    background: var(--desktop-action);
+    color: var(--desktop-muted);
+  }
+
+  [data-keys='1'] .style-key-control,
+  [data-keys='2'] .style-key-control {
+    color: var(--desktop-selection);
+  }
+
+  [data-key-pressed] .style-key-control {
+    background: var(--desktop-track-selected);
+    color: var(--desktop-text);
+  }
+
+  .style-swatch {
+    flex: none;
+    inline-size: 0.78rem;
+    block-size: 0.78rem;
+    border: 1px solid var(--desktop-grid);
+    background: var(--caption-fill, #fff);
+  }
+
+  @container (max-width: 30rem) {
+    .style-workbench {
+      grid-template-columns: 1fr;
+    }
+
+    .style-video-panel {
+      aspect-ratio: 1.95;
+      border-block-end: 1px solid var(--desktop-grid);
+      border-inline-end: 0;
+    }
+
+    .style-effect-fields {
+      grid-template-columns: minmax(3.2rem, auto) minmax(0, 1fr) minmax(3.2rem, auto) minmax(0, 1fr);
+    }
+  }
+
+  @container (max-width: 22rem) {
+    .style-effect-fields {
+      grid-template-columns: minmax(3.2rem, 0.66fr) minmax(0, 2fr);
+    }
+  }
+</style>

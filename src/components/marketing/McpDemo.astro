@@ -1,205 +1,290 @@
 ---
-import type { McpDemoCopy } from '../../lib/marketing-copy';
+import type { DemoControlsCopy, McpDemoCopy } from '../../lib/marketing-copy';
 import { withBase } from '../../lib/site';
+import FeatureDemo from './FeatureDemo.astro';
 
 interface Props {
   copy: McpDemoCopy;
+  controls: DemoControlsCopy;
+  timelineTitle: string;
 }
 
-const { copy } = Astro.props;
+const { copy, controls, timelineTitle } = Astro.props;
+const tools = ['list_projects', 'transcribe_clip', 'import_subtitles', 'add_effect', 'capture_frames'] as const;
 ---
 
-<div class="mcp-demo" data-mcp-demo>
-  <div class="mcp-demo-header">
-    <span>{copy.label}</span>
-    <button type="button" data-mcp-replay hidden>{copy.replay}</button>
+<FeatureDemo title={copy.label} {controls}>
+  <div class="mcp-demo" data-mcp-demo>
+    <p class="mcp-demo-prompt">{copy.prompt}</p>
+    <div class="mcp-activity">
+      <div class="mcp-status" data-mcp-status data-thinking={copy.thinking} data-calling={copy.calling} data-checked={copy.checked}>
+        <span class="mcp-status-icon" aria-hidden="true"></span>
+        <span class="mcp-status-text" data-mcp-status-text>{copy.checked}</span>
+      </div>
+      <ol class="mcp-tools">
+        {tools.map((tool, index) => (
+          <li data-mcp-tool data-state="complete">
+            <span class="mcp-tool-icon" aria-hidden="true"></span>
+            <span>{copy.actions[index]}</span>
+            <code>{tool}</code>
+          </li>
+        ))}
+      </ol>
+    </div>
+    <div class="mcp-result" data-mcp-result>
+      <p class="mcp-answer">
+        <span data-mcp-text>{copy.response}</span>
+        <span data-mcp-stream aria-hidden="true"></span>
+      </p>
+      <div class="desktop-demo mcp-timeline">
+        <p class="desktop-demo-heading">{timelineTitle}</p>
+        <img
+          src={withBase('/media/sample-bilingual-timeline.webp')}
+          alt={copy.screenshotAlt}
+          width="840"
+          height="244"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+    </div>
   </div>
-  <p class="mcp-demo-message mcp-demo-prompt">
-    <span data-mcp-text>{copy.prompt}</span>
-    <span data-mcp-prompt aria-hidden="true"></span>
-  </p>
-  <div class="mcp-demo-answer">
-    <span class="mcp-demo-assistant">{copy.assistant}</span>
-    <p class="mcp-demo-message">
-      <span data-mcp-text>{copy.response}</span>
-      <span data-mcp-response aria-hidden="true"></span>
-    </p>
-    <img
-      class="mcp-demo-result"
-      src={withBase('/media/sample-bilingual-timeline.webp')}
-      alt={copy.screenshotAlt}
-      width="840"
-      height="244"
-      loading="lazy"
-      decoding="async"
-    />
-  </div>
-</div>
+</FeatureDemo>
 
 <script>
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const responseStart = 2050;
-  const demoEnd = 3950;
+  import { demoProgress, mountDemo } from '../../lib/demo-playback';
+
+  const toolStart = 1350;
+  const toolDuration = 720;
+  const answerDuration = 1700;
+  const holdDuration = 700;
 
   for (const demo of document.querySelectorAll<HTMLElement>('[data-mcp-demo]')) {
-    const button = demo.querySelector<HTMLButtonElement>('[data-mcp-replay]');
-    const prompt = demo.querySelector<HTMLElement>('[data-mcp-prompt]');
-    const response = demo.querySelector<HTMLElement>('[data-mcp-response]');
+    const status = demo.querySelector<HTMLElement>('[data-mcp-status]');
+    const statusText = status?.querySelector<HTMLElement>('[data-mcp-status-text]');
+    const tools = [...demo.querySelectorAll<HTMLElement>('[data-mcp-tool]')];
+    const result = demo.querySelector<HTMLElement>('[data-mcp-result]');
+    const source = result?.querySelector<HTMLElement>('[data-mcp-text]');
+    const stream = result?.querySelector<HTMLElement>('[data-mcp-stream]');
+    if (!status || !statusText || !result || !source || !stream) continue;
 
-    if (!button || !prompt || !response) continue;
+    const letters = Array.from(source.textContent ?? '');
+    const answerStart = toolStart + tools.length * toolDuration + 250;
+    const answerEnd = answerStart + answerDuration;
 
-    const messages = [
-      { element: prompt, start: 140, end: 1600 },
-      { element: response, start: responseStart, end: demoEnd },
-    ].map((message) => ({
-      ...message,
-      characters: Array.from(message.element.parentElement?.querySelector('[data-mcp-text]')?.textContent ?? ''),
-    }));
-    let frame = 0;
+    mountDemo(demo, answerEnd + holdDuration, (elapsed) => {
+      const phase = elapsed < toolStart ? 'thinking' : elapsed < answerStart ? 'calling' : 'checked';
+      if (status.dataset.phase !== phase) {
+        status.dataset.phase = phase;
+        statusText.textContent = status.dataset[phase] ?? '';
+      }
 
-    const play = () => {
-      if (reducedMotion.matches) return;
+      const activeTool = Math.floor((elapsed - toolStart) / toolDuration);
+      tools.forEach((tool, index) => {
+        const state = index < activeTool ? 'complete' : index === activeTool ? 'active' : 'pending';
+        if (tool.dataset.state !== state) tool.dataset.state = state;
+      });
 
-      observer?.disconnect();
-      cancelAnimationFrame(frame);
-      demo.dataset.typing = 'prompt';
-      for (const { element } of messages) element.textContent = '';
-
-      const started = performance.now();
-      const animate = (now: number) => {
-        const elapsed = now - started;
-        if (elapsed >= demoEnd || reducedMotion.matches) {
-          delete demo.dataset.typing;
-          return;
-        }
-
-        if (elapsed >= responseStart && demo.dataset.typing === 'prompt') {
-          demo.dataset.typing = 'response';
-        }
-        for (const { element, characters, start, end } of messages) {
-          const progress = Math.min(1, Math.max(0, (elapsed - start) / (end - start)));
-          const text = characters.slice(0, Math.floor(characters.length * progress)).join('');
-          if (element.textContent !== text) element.textContent = text;
-        }
-        frame = requestAnimationFrame(animate);
-      };
-      frame = requestAnimationFrame(animate);
-    };
-
-    const observer = typeof IntersectionObserver === 'function'
-      ? new IntersectionObserver(([entry]) => {
-        if (entry.isIntersecting) play();
-      }, { threshold: 0.35 })
-      : undefined;
-
-    button.hidden = false;
-    button.addEventListener('click', play);
-    observer?.observe(demo);
+      const resultState = elapsed < answerStart ? 'pending' : elapsed < answerEnd ? 'streaming' : 'complete';
+      if (result.dataset.state !== resultState) result.dataset.state = resultState;
+      if (resultState === 'streaming') {
+        const count = Math.floor(letters.length * demoProgress(elapsed, answerStart, answerEnd));
+        const text = letters.slice(0, count).join('');
+        if (stream.textContent !== text) stream.textContent = text;
+      }
+    });
   }
 </script>
 
 <style>
   .mcp-demo {
-    margin-block-start: 1rem;
-    padding: 0.8rem clamp(0.8rem, 2vw, 1.15rem) 1.05rem;
-    border: 1px solid var(--line);
-    border-radius: 0.8rem;
-    background: var(--surface);
-    font-size: 0.91rem;
-  }
-
-  .mcp-demo-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.65rem;
-    min-block-size: 2.75rem;
-    color: var(--muted);
-    font-size: 0.83rem;
-    font-weight: 650;
-  }
-
-  .mcp-demo-header button {
-    min-block-size: 2.75rem;
-    padding: 0.4rem 0.65rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--surface);
-    color: var(--text);
-    font-weight: 650;
-    cursor: pointer;
-  }
-
-  .mcp-demo-header button:hover {
-    background: var(--surface-raised);
-  }
-
-  .mcp-demo-message {
+    --activity-accent: light-dark(#504395, #b9adff);
     display: grid;
-    margin: 0;
-    color: var(--text);
-    line-height: 1.6;
-    overflow-wrap: anywhere;
-  }
-
-  .mcp-demo-message span {
-    grid-area: 1 / 1;
+    gap: 0.75rem;
+    padding: clamp(0.65rem, 2.5vw, 1.2rem);
+    font-size: 0.85rem;
+    line-height: 1.55;
   }
 
   .mcp-demo-prompt {
-    margin-block-start: 0.55rem;
-    padding: 0.72rem 0.85rem;
+    justify-self: end;
+    max-inline-size: min(100%, 42ch);
+    margin: 0;
+    padding: 0.52rem 0.72rem;
     border: 1px solid var(--line);
-    border-radius: 0.75rem;
+    border-radius: 0.75rem 0.75rem 0.22rem 0.75rem;
     background: var(--surface-raised);
   }
 
-  .mcp-demo-answer {
-    margin-block-start: 0.85rem;
-  }
-
-  .mcp-demo-assistant {
-    display: block;
-    margin-block-end: 0.2rem;
+  .mcp-status {
+    display: flex;
+    align-items: center;
+    gap: 0.62rem;
+    margin-block-end: 0.37rem;
     color: var(--muted);
-    font-size: 0.83rem;
     font-weight: 650;
   }
 
-  .mcp-demo-result {
-    display: block;
-    inline-size: 100%;
-    block-size: auto;
-    margin-block-start: 0.7rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
+  .mcp-status-icon,
+  .mcp-tool-icon {
+    display: grid;
+    inline-size: 0.8rem;
+    block-size: 0.8rem;
+    flex: none;
+    place-items: center;
+    color: var(--activity-accent);
   }
 
-  .mcp-demo:not([data-typing]) :is([data-mcp-prompt], [data-mcp-response]) {
+  .mcp-status-icon::before,
+  [data-state='complete'] > .mcp-tool-icon::before {
+    inline-size: 0.5rem;
+    block-size: 0.28rem;
+    border-block-end: 1.5px solid;
+    border-inline-start: 1.5px solid;
+    transform: translateY(-0.05rem) rotate(-45deg);
+    content: '';
+  }
+
+  .mcp-status[data-phase='thinking'] .mcp-status-icon::before,
+  .mcp-status[data-phase='calling'] .mcp-status-icon::before,
+  [data-state='active'] > .mcp-tool-icon::before {
+    inline-size: 0.55rem;
+    block-size: 0.55rem;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    box-shadow: 0 0 0.5rem var(--activity-accent);
+    transform: none;
+    content: '';
+  }
+
+  .mcp-status[data-phase='thinking'] .mcp-status-text,
+  .mcp-tools li[data-state='active'] {
+    background-image: linear-gradient(108deg, transparent 25%, light-dark(#8f7ae0, #b7a7ff) 50%, transparent 75%);
+    background-position: 100% 0;
+    background-size: 260% 100%;
+    animation: mcp-shimmer 1.3s linear infinite;
+    animation-play-state: var(--mcp-play-state, running);
+  }
+
+  .mcp-status[data-phase='thinking'] .mcp-status-text {
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-color: var(--muted);
+  }
+
+  .mcp-tools li[data-state='active'] {
+    background-image: linear-gradient(108deg, transparent 36%, light-dark(rgb(143 122 224 / 16%), rgb(183 167 255 / 19%)) 50%, transparent 64%);
+    color: var(--text);
+  }
+
+  :global([data-playback='idle']) .mcp-demo {
+    --mcp-play-state: paused;
+  }
+
+  @keyframes mcp-shimmer {
+    to { background-position: -64% 0; }
+  }
+
+  .mcp-tools {
+    display: grid;
+    gap: 0.15rem;
+    margin: 0 0 0 0.36rem;
+    padding: 0 0 0 0.5rem;
+    border-inline-start: 1px solid var(--line);
+    list-style: none;
+  }
+
+  .mcp-tools li {
+    display: grid;
+    grid-template-columns: 0.8rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.22rem 0.3rem;
+    border-radius: 0.35rem;
+    color: var(--muted);
+    font-size: 0.79rem;
+    line-height: 1.3;
+  }
+
+  .mcp-tools code {
+    color: var(--activity-accent);
+    font-size: 0.74rem;
+    overflow-wrap: anywhere;
+  }
+
+  .mcp-tools [data-state='pending'],
+  .mcp-result[data-state='pending'] {
+    visibility: hidden;
+  }
+
+  .mcp-answer {
+    display: grid;
+    margin: 0 0 0.65rem;
+  }
+
+  .mcp-answer span {
+    grid-area: 1 / 1;
+    overflow-wrap: anywhere;
+  }
+
+  .mcp-answer [data-mcp-stream] {
     display: none;
   }
 
-  .mcp-demo[data-typing] :is([data-mcp-text], .mcp-demo-result) {
+  [data-state='streaming'] [data-mcp-text] {
     opacity: 0;
     user-select: none;
   }
 
-  .mcp-demo[data-typing='prompt'] [data-mcp-prompt]::after,
-  .mcp-demo[data-typing='response'] [data-mcp-response]::after {
-    margin-inline-start: 0.15em;
+  [data-state='streaming'] [data-mcp-stream] {
+    display: block;
+  }
+
+  [data-state='streaming'] [data-mcp-stream]::after {
+    margin-inline-start: 0.13rem;
     border-inline-end: 1px solid currentColor;
     content: ' ';
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .mcp-demo-result {
-      transition: opacity 170ms ease-out;
+  .mcp-timeline {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 0.55rem;
+    transition: opacity 200ms ease-out;
+  }
+
+  .mcp-timeline img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    border-block-start: 1px solid var(--desktop-grid);
+  }
+
+  [data-state='pending'] .mcp-timeline,
+  [data-state='streaming'] .mcp-timeline {
+    opacity: 0;
+  }
+
+  @media (max-width: 30rem) {
+    .mcp-tools li {
+      grid-template-columns: 0.8rem minmax(0, 1fr);
+      column-gap: 0.35rem;
+      row-gap: 0.1rem;
+    }
+
+    .mcp-tools code {
+      grid-column: 2;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .mcp-demo-header button {
-      display: none;
+    .mcp-timeline {
+      transition: none;
+    }
+
+    .mcp-status-text,
+    .mcp-tools li {
+      animation: none !important;
     }
   }
 </style>

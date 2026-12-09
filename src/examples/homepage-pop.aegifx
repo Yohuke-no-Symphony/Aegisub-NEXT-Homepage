@@ -1,0 +1,12 @@
+effect "homepage-pop" version 3
+short-clip compress
+var strength = 1.2 label "Strength"
+
+scope whole subtitle
+    segment pop fixed 300ms pingpong
+        at 0 scale base
+        at 1 scale factor(strength, strength)
+    end
+    segment rest flex 1
+    end
+end

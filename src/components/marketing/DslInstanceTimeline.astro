@@ -1,0 +1,238 @@
+---
+import type { DslDemoCopy } from '../../lib/marketing-copy';
+
+interface Props {
+  copy: DslDemoCopy;
+}
+
+const { copy } = Astro.props;
+---
+
+<div class="dsl-instance-timeline" aria-hidden="true">
+  <p class="desktop-demo-heading">{copy.timeline}</p>
+  <div class="dsl-instance-ruler">
+    <span>0s</span><span>0.6s</span><span>1.2s</span><span>1.8s</span>
+  </div>
+  <div class="dsl-instance-track">
+    <div class="dsl-track-clip dsl-script-instance">
+      <span class="dsl-instance-enabled"></span>
+      <span class="dsl-instance-name">{copy.scriptName} · 1.55×</span>
+      <span class="dsl-instance-fixed"><b>fixed</b><span>0.60s</span></span>
+      <span class="dsl-instance-flex"><b>flex</b><span data-dsl-flex-time>0.60s</span></span>
+      <span class="dsl-instance-handle"></span>
+    </div>
+    <div class="dsl-track-clip dsl-native-curve">
+      <span>{copy.nativeScale} · 1.10×</span>
+      <span class="dsl-native-key dsl-native-key--first"></span>
+      <span class="dsl-native-key dsl-native-key--last"></span>
+    </div>
+    <div class="dsl-track-clip dsl-subtitle-clip">{copy.sampleText}</div>
+    <span class="dsl-instance-playhead"></span>
+  </div>
+</div>
+
+<style>
+  .dsl-instance-timeline {
+    --row-height: 1.66rem;
+    --parent-width: 83.3333%;
+    border-block-start: 1px solid var(--desktop-grid);
+    background: var(--desktop-surface);
+  }
+
+  .dsl-instance-ruler,
+  .dsl-instance-track {
+    background: repeating-linear-gradient(to right, var(--desktop-grid) 0 1px, transparent 1px 25%);
+  }
+
+  .dsl-instance-ruler {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    min-block-size: 1.15rem;
+    color: var(--desktop-muted);
+    font: 0.62rem/1.45 ui-monospace, monospace;
+  }
+
+  .dsl-instance-ruler span {
+    padding-inline-start: 0.28rem;
+  }
+
+  .dsl-instance-track {
+    position: relative;
+    min-block-size: calc(var(--row-height) * 3 + 0.15rem);
+  }
+
+  .dsl-track-clip {
+    position: absolute;
+    inset-block-start: 0.08rem;
+    inset-inline-start: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.26rem;
+    inline-size: var(--parent-width);
+    block-size: calc(var(--row-height) - 0.16rem);
+    overflow: hidden;
+    border: 1px solid var(--desktop-grid);
+    border-radius: 0.24rem;
+    background: var(--desktop-track);
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+
+  .dsl-script-instance {
+    inline-size: var(--dsl-instance-width, 50%);
+    padding-inline-start: 0.29rem;
+    border-color: var(--desktop-selection);
+    background: var(--desktop-track-selected);
+    transition: transform 180ms ease, opacity 160ms ease;
+  }
+
+  .dsl-instance-enabled {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 0.68rem;
+    block-size: 0.68rem;
+    border: 1px solid var(--desktop-selection);
+    border-radius: 0.16rem;
+  }
+
+  .dsl-instance-enabled::after {
+    inline-size: 0.32rem;
+    block-size: 0.18rem;
+    border-block-end: 1px solid currentColor;
+    border-inline-start: 1px solid currentColor;
+    transform: translateY(-0.03rem) rotate(-45deg);
+    content: '';
+  }
+
+  .dsl-instance-name,
+  .dsl-native-curve > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dsl-instance-fixed,
+  .dsl-instance-flex {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.15rem;
+    block-size: 100%;
+    padding-inline: 0.26rem;
+    overflow: hidden;
+    font: 0.64rem ui-monospace, monospace;
+  }
+
+  .dsl-instance-fixed {
+    flex: 0 0 var(--dsl-fixed-width, 50%);
+    background: light-dark(#c4d6ff, #3a5193);
+  }
+
+  .dsl-instance-flex {
+    flex: 1;
+    padding-inline-end: 0.56rem;
+    background: light-dark(#dae8fa, #243759);
+  }
+
+  .dsl-instance-handle {
+    position: absolute;
+    inset-block: 21%;
+    inset-inline-end: 0.18rem;
+    display: none;
+    inline-size: 0.16rem;
+    border-radius: 0.12rem;
+    background: var(--desktop-selection);
+  }
+
+  :global([data-instance-stage='editor']) .dsl-script-instance,
+  :global([data-instance-stage='editor']) .dsl-instance-playhead {
+    visibility: hidden;
+  }
+
+  :global([data-instance-stage='disabled']) .dsl-script-instance {
+    opacity: 0.45;
+  }
+
+  :global([data-instance-stage='disabled']) .dsl-instance-enabled::after {
+    visibility: hidden;
+  }
+
+  :global([data-instance-stage='reordered']) .dsl-script-instance {
+    transform: translateY(var(--row-height));
+  }
+
+  :global([data-instance-stage='reordered']) .dsl-native-curve {
+    transform: none;
+  }
+
+  :global([data-instance-stage='elastic']) .dsl-script-instance {
+    gap: 0;
+    padding-inline-start: 0;
+  }
+
+  :global([data-instance-stage='elastic']) :is(.dsl-instance-fixed, .dsl-instance-flex, .dsl-instance-handle) {
+    display: flex;
+  }
+
+  :global([data-instance-stage='elastic']) :is(.dsl-instance-enabled, .dsl-instance-name) {
+    display: none;
+  }
+
+  .dsl-native-curve {
+    padding-inline-start: 0.3rem;
+    transform: translateY(var(--row-height));
+    transition: transform 180ms ease;
+  }
+
+  .dsl-native-key {
+    position: absolute;
+    inset-block-start: 50%;
+    inline-size: 0.35rem;
+    block-size: 0.35rem;
+    border: 1px solid var(--desktop-selection);
+    background: #f5c979;
+    transform: translateY(-50%) rotate(45deg);
+  }
+
+  .dsl-native-key--first {
+    inset-inline-start: 44%;
+  }
+
+  .dsl-native-key--last {
+    inset-inline-start: 84%;
+  }
+
+  .dsl-subtitle-clip {
+    padding-inline-start: 0.3rem;
+    border-color: var(--desktop-selection);
+    background: light-dark(#c3d4ff, #3d529c);
+    transform: translateY(calc(var(--row-height) * 2));
+  }
+
+  .dsl-instance-playhead {
+    position: absolute;
+    inset-block: 0 0;
+    inset-inline-start: 12.5%;
+    z-index: 1;
+    inline-size: 1.5px;
+    background: var(--desktop-playhead);
+  }
+
+  @container (max-width: 23rem) {
+    .dsl-instance-fixed,
+    .dsl-instance-flex {
+      flex-direction: column;
+      justify-content: center;
+      gap: 0;
+      font-size: 0.55rem;
+      line-height: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dsl-native-curve,
+    .dsl-script-instance {
+      transition: none;
+    }
+  }
+</style>

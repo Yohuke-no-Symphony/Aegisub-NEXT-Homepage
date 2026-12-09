@@ -1,11 +1,16 @@
 ---
-import { homeFeatures, marketingCopy } from '../../lib/marketing-copy';
+import { marketingCopy } from '../../lib/marketing-copy';
 import { mobileMedia } from '../../lib/mobile-media';
 import { docsPath, downloadPath, products, withBase, type Locale } from '../../lib/site';
 import '../../styles/marketing.css';
+import '../../styles/desktop-demo.css';
 import DemoPlayer from './DemoPlayer.astro';
+import EffectDslDemo from './EffectDslDemo.astro';
 import HomeDevices from './HomeDevices.astro';
+import HomeFeature from './HomeFeature.astro';
 import McpDemo from './McpDemo.astro';
+import StyleDemo from './StyleDemo.astro';
+import TimelineDemo from './TimelineDemo.astro';
 
 interface Props {
   locale: Locale;
@@ -43,33 +48,14 @@ const trainingStats = [
 
   <section class="site-shell home-section home-features" aria-labelledby="home-features-title">
     <h2 id="home-features-title">{copy.featuresTitle}</h2>
-    <ul class="home-feature-list" role="list">
-      {homeFeatures.map((feature) => {
-        const { title, description } = copy.features[feature];
-        return (
-          <li>
-            <h3>{title}</h3>
-            <p>{description}</p>
-            {feature === 'styling' && (
-              <div class="home-feature-screenshots">
-                <img src={withBase('/media/sample-styles.webp')} alt={copy.styleScreenshotAlt} width="606" height="606" loading="lazy" decoding="async" />
-                <img src={withBase('/media/sample-effects.webp')} alt={copy.effectScreenshotAlt} width="606" height="606" loading="lazy" decoding="async" />
-              </div>
-            )}
-            {feature === 'mcp' && <McpDemo copy={copy.mcpDemo} />}
-          </li>
-        );
-      })}
-    </ul>
-  </section>
-
-  <section class="site-shell home-section home-showcase" aria-labelledby="home-demos-title">
-    <div class="home-showcase-copy">
-      <h2 id="home-demos-title">{copy.demosTitle}</h2>
-      <p>{copy.demoIntroduction}</p>
-      <section class="model-training" aria-labelledby="home-model-training-title">
+    <HomeFeature id="multitrack" feature={copy.features.timing}>
+      <TimelineDemo mode="timing" copy={copy.timelineDemo} controls={copy.demoControls} />
+    </HomeFeature>
+    <HomeFeature id="onnx-snapping" feature={copy.features.onnx}>
+      <TimelineDemo mode="snap" copy={copy.timelineDemo} controls={copy.demoControls} />
+      <section slot="details" class="model-training" aria-labelledby="home-model-training-title">
         <div class="model-training-heading">
-          <h3 id="home-model-training-title">{training.title}</h3>
+          <h4 id="home-model-training-title">{training.title}</h4>
           <a href={modelDocs + '/generation-snap-training.md'}>Koumori {modelVersion}</a>
         </div>
         <dl class="model-training-stats">
@@ -82,29 +68,16 @@ const trainingStats = [
         </dl>
         <a class="model-training-source" href={modelDocs + '/model-history.md#L99-L120'}>{training.source}</a>
       </section>
-    </div>
-    <div class="home-demos">
-      <DemoPlayer
-        src={withBase('/media/desktop-snapping.mp4')}
-        poster={withBase('/media/desktop-snapping.webp')}
-        width={498}
-        height={346}
-        title={copy.demos.desktop.title}
-        description={copy.demos.desktop.description}
-        playLabel={copy.playDemo}
-      />
-      {mobileDemo && (
-        <DemoPlayer
-          src={withBase(mobileDemo.src)}
-          poster={withBase(mobileDemo.poster)}
-          width={mobileDemo.width}
-          height={mobileDemo.height}
-          title={copy.demos.mobile.title}
-          description={copy.demos.mobile.description}
-          playLabel={copy.playDemo}
-        />
-      )}
-    </div>
+    </HomeFeature>
+    <HomeFeature id="styles" feature={copy.features.styling}>
+      <StyleDemo copy={copy.styleDemo} controls={copy.demoControls} />
+    </HomeFeature>
+    <HomeFeature id="effect-dsl" feature={copy.features.dsl}>
+      <EffectDslDemo copy={copy.dslDemo} controls={copy.demoControls} />
+    </HomeFeature>
+    <HomeFeature id="local-mcp" feature={copy.features.mcp}>
+      <McpDemo copy={copy.mcpDemo} controls={copy.demoControls} timelineTitle={copy.timelineDemo.timeline} />
+    </HomeFeature>
   </section>
 
   <section class="site-shell home-section home-editions" aria-labelledby="home-editions-title">
@@ -117,6 +90,17 @@ const trainingStats = [
             <h3>{edition.name}</h3>
             <p class="home-edition-platforms">{edition.platforms}</p>
             <p>{edition.description}</p>
+            {product === 'mobile' && mobileDemo && (
+              <DemoPlayer
+                src={withBase(mobileDemo.src)}
+                poster={withBase(mobileDemo.poster)}
+                width={mobileDemo.width}
+                height={mobileDemo.height}
+                title={copy.mobileDemo.title}
+                description={copy.mobileDemo.description}
+                playLabel={copy.playDemo}
+              />
+            )}
             <div class="home-edition-links">
               <a href={downloadPath(locale, product)}>{edition.download}</a>
               <a href={docsPath(locale, product)}>{edition.guide}</a>
@@ -143,7 +127,7 @@ const trainingStats = [
     gap: 0.25rem 0.75rem;
   }
 
-  .model-training-heading h3 {
+  .model-training-heading h4 {
     margin: 0;
     font-size: 1rem;
     font-weight: 650;
@@ -178,10 +162,11 @@ const trainingStats = [
 
   .model-training-stats dd {
     margin: 0;
-    font-size: clamp(1.26rem, 2.2vw, 1.8rem);
+    font-size: clamp(1.26rem, 2.2vw, 1.65rem);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
+    white-space: nowrap;
   }
 
   .model-training-unit {

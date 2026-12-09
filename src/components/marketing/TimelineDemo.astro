@@ -1,0 +1,473 @@
+---
+import type { DemoControlsCopy, TimelineDemoCopy } from '../../lib/marketing-copy';
+import { withBase } from '../../lib/site';
+import { demoTimecode, lineEnd, lineStart, timelinePercent } from '../../lib/demo-timeline';
+import FeatureDemo from './FeatureDemo.astro';
+
+interface Props {
+  mode: 'timing' | 'snap';
+  copy: TimelineDemoCopy;
+  controls: DemoControlsCopy;
+}
+
+const { mode, copy, controls } = Astro.props;
+const isSnap = mode === 'snap';
+const title = isSnap ? 'Koumori · ONNX' : copy.timeline;
+const ruler = [12, 14, 16, 18, 20, 22];
+const prior = { start: 14.85, end: 17.02, original: '結構言っちゃうんだけど', translation: '这话我还挺常说的' };
+const next = { start: 21.9, end: 23.7, original: 'なんかもし Nano が', translation: '可要是 Nano' };
+const sourceLine = 'なんか抑えきれなくて';
+const translation = '就是忍不住嘛';
+const darkScreenshot = withBase('/media/desktop-dark.webp');
+const lightScreenshot = withBase('/media/desktop-light.webp');
+const clipPosition = (start: number, end: number) => ({
+  '--clip-left': `${timelinePercent(start)}%`,
+  '--clip-width': `${timelinePercent(end) - timelinePercent(start)}%`,
+});
+---
+
+<FeatureDemo title={title} {controls} description={isSnap ? copy.snapDescription : copy.timingDescription}>
+  <div
+    class="desktop-demo timeline-demo"
+    data-timeline-demo={mode}
+    data-status="complete"
+    style={{ '--timeline-image-dark': `url('${darkScreenshot}')`, '--timeline-image-light': `url('${lightScreenshot}')`, '--mark-start': `${timelinePercent(lineStart)}%`, '--mark-end': `${timelinePercent(lineEnd)}%` }}
+  >
+    <div class="timeline-overview" aria-hidden="true">
+      <span class="timeline-magnet"></span>
+      <span class="timeline-overview-map"><span></span></span>
+    </div>
+    <div class="timeline-stage" aria-hidden="true">
+      <div class="timeline-labels">
+        <span></span>
+        <span>{copy.spectrum}</span>
+        <span>{copy.waveform}</span>
+        <span class="timeline-label-translated"><span class="timeline-track-name">{copy.translation}</span><span class="timeline-track-solo">S</span></span>
+        {!isSnap && <span><span class="timeline-track-name">{copy.original}</span><span class="timeline-track-solo">S</span></span>}
+      </div>
+      <div class="timeline-canvas" data-timeline-canvas>
+        <div class="timeline-ruler">
+          {ruler.map((tick) => (
+            <span style={{ insetInlineStart: `${timelinePercent(tick)}%` }}>{demoTimecode(tick)}</span>
+          ))}
+        </div>
+        <div class="timeline-spectrum"></div>
+        <div class="timeline-waveform"></div>
+        <span class="timeline-range"></span>
+        <div class="timeline-track">
+          {!isSnap && <span class="timeline-clip" style={clipPosition(prior.start, prior.end)}>{prior.translation}</span>}
+          <span class="timeline-clip timeline-clip-active" data-timeline-clip style={clipPosition(lineStart, lineEnd)}>
+            <span class="timeline-clip-text">{translation}</span>
+          </span>
+          {!isSnap && <span class="timeline-clip" style={clipPosition(next.start, next.end)}>{next.translation}</span>}
+        </div>
+        {!isSnap && (
+          <div class="timeline-track timeline-track-original">
+            <span class="timeline-clip" style={clipPosition(prior.start, prior.end)}>{prior.original}</span>
+            <span class="timeline-clip timeline-clip-source" style={clipPosition(lineStart, lineEnd)}>{sourceLine}</span>
+            <span class="timeline-clip" style={clipPosition(next.start, next.end)}>{next.original}</span>
+          </div>
+        )}
+        <span class="timeline-marker timeline-marker-start"></span>
+        <span class="timeline-marker timeline-marker-end"></span>
+        <span class="timeline-snap-guide"></span>
+        <span class="timeline-cursor"></span>
+      </div>
+    </div>
+  </div>
+</FeatureDemo>
+
+<script>
+  import { demoProgress, interpolate, mountDemo } from '../../lib/demo-playback';
+  import { lineEnd, lineStart, timelineEnd, timelinePercent, timelineStart } from '../../lib/demo-timeline';
+
+  for (const demo of document.querySelectorAll<HTMLElement>('[data-timeline-demo]')) {
+    const clip = demo.querySelector<HTMLElement>('[data-timeline-clip]');
+    const canvas = demo.querySelector<HTMLElement>('[data-timeline-canvas]');
+    if (!clip || !canvas) continue;
+
+    const isSnap = demo.dataset.timelineDemo === 'snap';
+    const initialStart = isSnap ? lineStart : 18.16;
+    const initialEnd = isSnap ? 21.45 : 21.9;
+    const endAfterMove = initialEnd - (initialStart - lineStart);
+    const moveFrom = 1200;
+    const moveTo = 2650;
+    const trimFrom = isSnap ? 1380 : 3700;
+    const trimTo = isSnap ? 3000 : 5150;
+    const duration = trimTo + 1050;
+    const snapPixels = 8;
+    const viewportDuration = timelineEnd - timelineStart;
+    let snapTolerance = snapPixels * viewportDuration / Math.max(1, canvas.clientWidth);
+    if (typeof ResizeObserver === 'function') {
+      const observer = new ResizeObserver(([entry]) => {
+        snapTolerance = snapPixels * viewportDuration / Math.max(1, entry.contentRect.width);
+      });
+      observer.observe(canvas);
+    }
+
+    mountDemo(demo, duration, (elapsed) => {
+      const move = isSnap ? 1 : demoProgress(elapsed, moveFrom, moveTo);
+      const trim = demoProgress(elapsed, trimFrom, trimTo);
+      const moving = !isSnap && elapsed >= moveFrom && elapsed < moveTo;
+      const trimming = elapsed >= trimFrom && elapsed < trimTo;
+      const threshold = isSnap ? Math.min(0.25, snapTolerance) : snapTolerance;
+      const pointerStart = interpolate(initialStart, lineStart - Math.min(0.045, threshold * 0.5), move);
+      const startCaught = moving && Math.abs(pointerStart - lineStart) <= threshold;
+      const start = isSnap || elapsed >= moveTo || startCaught ? lineStart : pointerStart;
+      const movedEnd = start + initialEnd - initialStart;
+      const pointerEnd = interpolate(endAfterMove, lineEnd - threshold * 0.65, trim);
+      const endCaught = trimming && Math.abs(pointerEnd - lineEnd) <= threshold;
+      const end = elapsed >= trimTo || endCaught ? lineEnd : trimming ? pointerEnd : movedEnd;
+
+      const approach = demoProgress(elapsed, 100, 780);
+      const retarget = isSnap ? 1 : demoProgress(elapsed, moveTo + 190, trimFrom - 190);
+      const grabPoint = interpolate((moving ? pointerStart : start) + 0.45, trimming ? pointerEnd : end, retarget);
+      const cursor = interpolate(initialEnd + 0.9, grabPoint, approach);
+      const startPercent = timelinePercent(start);
+      const endPercent = timelinePercent(end);
+      clip.style.setProperty('--clip-left', `${startPercent}%`);
+      clip.style.setProperty('--clip-width', `${endPercent - startPercent}%`);
+      demo.style.setProperty('--mark-start', `${startPercent}%`);
+      demo.style.setProperty('--mark-end', `${endPercent}%`);
+      const guide = startCaught ? 'start' : endCaught ? 'end' : '';
+      if (demo.dataset.snapGuide !== guide) demo.dataset.snapGuide = guide;
+      demo.style.setProperty('--cursor-x', `${timelinePercent(cursor)}%`);
+      demo.style.setProperty('--cursor-y', `${interpolate(5, 10.3, approach)}rem`);
+      demo.toggleAttribute('data-pressing', (!isSnap && elapsed >= 780 && elapsed < 1030) || moving || trimming);
+      const hoveringEdge = approach === 1 && retarget > 0 && Math.abs(end - cursor) < snapTolerance;
+      demo.toggleAttribute('data-resizing', trimming || (elapsed < trimFrom && hoveringEdge));
+
+      const state = elapsed >= trimTo ? 'complete' : !isSnap && elapsed < 780 ? 'ready' : 'selected';
+      if (demo.dataset.status !== state) demo.dataset.status = state;
+    });
+  }
+</script>
+
+<style>
+  .timeline-demo {
+    --timeline-image: var(--timeline-image-light);
+    --start-color: light-dark(#168653, #75d4a4);
+    --end-color: light-dark(#ba3d50, #eb8795);
+    --clip-fill: light-dark(rgb(188 210 250 / 89%), rgb(69 104 220 / 72%));
+    --clip-inactive: light-dark(#dbe3ef, #2c3648);
+    --timeline-gutter: clamp(3.9rem, 18%, 6.2rem);
+    --ruler-size: 1.55rem;
+    --spectrum-size: 4.4rem;
+    --waveform-size: 3.05rem;
+    --track-size: 2.5rem;
+  }
+
+  :global(:root[data-theme='dark']) .timeline-demo {
+    --timeline-image: var(--timeline-image-dark);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme='light'])) .timeline-demo {
+      --timeline-image: var(--timeline-image-dark);
+    }
+  }
+
+  .timeline-overview {
+    display: grid;
+    grid-template-columns: var(--timeline-gutter) minmax(0, 1fr);
+    align-items: center;
+    min-block-size: 1.7rem;
+    border-block-end: 1px solid var(--desktop-grid);
+    background: var(--desktop-panel);
+  }
+
+  .timeline-magnet {
+    position: relative;
+    inline-size: 1rem;
+    block-size: 1rem;
+    margin-inline-start: 0.4rem;
+    border: 1px solid var(--desktop-selection);
+    border-radius: 0.2rem;
+    background: var(--desktop-track-selected);
+    color: var(--desktop-selection);
+  }
+
+  .timeline-magnet::after {
+    position: absolute;
+    inset: 0.2rem;
+    border: 1.5px solid currentColor;
+    border-block-start: 0;
+    border-radius: 0 0 0.23rem 0.23rem;
+    content: '';
+  }
+
+  .timeline-overview-map {
+    min-inline-size: 0;
+    block-size: 0.77rem;
+    margin-inline: 0.25rem 0.35rem;
+    background:
+      repeating-linear-gradient(to right, var(--desktop-selection) 0 13%, transparent 13% 15%, var(--desktop-selection) 15% 23%, transparent 23% 25%) top / 100% 0.26rem no-repeat,
+      repeating-linear-gradient(to right, var(--desktop-selection) 0 13%, transparent 13% 15%, var(--desktop-selection) 15% 23%, transparent 23% 25%) bottom / 100% 0.26rem no-repeat;
+  }
+
+  .timeline-overview-map span {
+    display: block;
+    inline-size: 50%;
+    block-size: 120%;
+    margin: -0.07rem 0 0 11%;
+    border: 1px solid var(--desktop-selection);
+    border-radius: 0.14rem;
+    background: color-mix(in srgb, var(--desktop-track-selected) 35%, transparent);
+  }
+
+  .timeline-stage {
+    display: grid;
+    grid-template-columns: var(--timeline-gutter) minmax(0, 1fr);
+    overflow: hidden;
+    background: var(--desktop-surface);
+    font-size: 0.72rem;
+  }
+
+  .timeline-labels {
+    display: grid;
+    grid-template-rows: var(--ruler-size) var(--spectrum-size) var(--waveform-size);
+    grid-auto-rows: var(--track-size);
+    min-inline-size: 0;
+    border-inline-end: 1px solid var(--desktop-grid);
+    background: var(--desktop-track);
+  }
+
+  .timeline-labels > span {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-inline-size: 0;
+    padding-inline: 0.55rem;
+    border-block-end: 1px solid var(--desktop-grid);
+    overflow-wrap: anywhere;
+  }
+
+  .timeline-labels .timeline-label-translated {
+    background: var(--desktop-track-selected);
+  }
+
+  .timeline-track-name::before {
+    margin-inline-end: 0.21rem;
+    color: var(--desktop-muted);
+    content: '▸';
+  }
+
+  .timeline-track-solo {
+    flex: none;
+    margin-inline-start: auto;
+    padding-inline: 0.18rem;
+    border: 1px solid var(--desktop-grid);
+    border-radius: 0.18rem;
+    background: var(--desktop-track);
+    font-size: 0.62rem;
+  }
+
+  .timeline-canvas {
+    position: relative;
+    isolation: isolate;
+    min-inline-size: 0;
+    background: repeating-linear-gradient(to right, var(--desktop-grid) 0 1px, transparent 1px calc(100% / 6)), var(--desktop-surface);
+  }
+
+  .timeline-ruler {
+    position: relative;
+    height: var(--ruler-size);
+    color: var(--desktop-muted);
+    font-family: ui-monospace, monospace;
+    font-size: 0.68rem;
+    background: repeating-linear-gradient(to right, var(--desktop-grid) 0 1px, transparent 1px calc(100% / 24)) left bottom / 100% 4px no-repeat, var(--desktop-surface);
+  }
+
+  .timeline-ruler span {
+    position: absolute;
+    inset-block-start: 0.14rem;
+    margin-inline-start: 0.22rem;
+  }
+
+  .timeline-spectrum,
+  .timeline-waveform {
+    border-block-end: 1px solid var(--desktop-grid);
+    background-image: var(--timeline-image);
+    background-repeat: no-repeat;
+  }
+
+  .timeline-spectrum {
+    height: var(--spectrum-size);
+    background-size: 349.3% 1194%;
+    background-position: 51.89% 74.71%;
+  }
+
+  .timeline-waveform {
+    height: var(--waveform-size);
+    background-size: 349.3% 1312.4%;
+    background-position: 51.89% 83.37%;
+  }
+
+  .timeline-track {
+    position: relative;
+    height: var(--track-size);
+    border-block-end: 1px solid var(--desktop-grid);
+  }
+
+  .timeline-clip {
+    position: absolute;
+    inset: 0.19rem auto 0.19rem var(--clip-left);
+    width: var(--clip-width);
+    overflow: hidden;
+    align-content: center;
+    padding-inline: 0.32rem;
+    border: 1px solid var(--desktop-grid);
+    border-radius: 0.28rem;
+    background: var(--clip-inactive);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .timeline-clip-active {
+    z-index: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    border-color: var(--desktop-selection);
+    background: var(--clip-fill);
+    color: light-dark(#16263d, #fff);
+  }
+
+  [data-timeline-demo='timing'][data-status='ready'] .timeline-clip-active {
+    border-color: var(--desktop-grid);
+    background: var(--clip-inactive);
+  }
+
+  .timeline-clip-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .timeline-range {
+    position: absolute;
+    inset: var(--ruler-size) calc(100% - var(--mark-end)) auto var(--mark-start);
+    block-size: calc(var(--spectrum-size) + var(--waveform-size));
+    background: rgb(82 115 232 / 14%);
+    pointer-events: none;
+  }
+
+  .timeline-marker,
+  .timeline-snap-guide {
+    position: absolute;
+    z-index: 3;
+    inset-block: var(--ruler-size) 0;
+    inset-inline-start: var(--mark-start);
+    inline-size: 1.5px;
+    background: var(--marker-color);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  .timeline-marker-start {
+    --marker-color: var(--start-color);
+  }
+
+  .timeline-marker-end {
+    --marker-color: var(--end-color);
+    inset-inline-start: var(--mark-end);
+  }
+
+  [data-timeline-demo='timing'][data-status='ready'] :is(.timeline-marker, .timeline-range) {
+    visibility: hidden;
+  }
+
+  .timeline-snap-guide {
+    z-index: 4;
+    inset-block: calc(var(--ruler-size) + 1px) 1px;
+    inline-size: 4px;
+    visibility: hidden;
+    border: 1.5px solid var(--desktop-snap-border);
+    background: var(--desktop-snap-fill);
+  }
+
+  [data-snap-guide='start'] .timeline-snap-guide,
+  [data-snap-guide='end'] .timeline-snap-guide {
+    visibility: visible;
+  }
+
+  [data-snap-guide='end'] .timeline-snap-guide {
+    inset-inline-start: var(--mark-end);
+  }
+
+  .timeline-cursor {
+    position: absolute;
+    z-index: 5;
+    inset: var(--cursor-y, 5rem) auto auto var(--cursor-x, 80%);
+    display: none;
+    inline-size: 1rem;
+    block-size: 1.2rem;
+    pointer-events: none;
+    filter: drop-shadow(0 1px 2px #000);
+  }
+
+  :global([data-playback='playing']) .timeline-cursor {
+    display: block;
+  }
+
+  [data-status='complete'] .timeline-cursor {
+    opacity: 0;
+  }
+
+  .timeline-cursor::before,
+  .timeline-cursor::after {
+    position: absolute;
+    content: '';
+  }
+
+  .timeline-cursor::before {
+    inset: 0;
+    background: #fff;
+    clip-path: polygon(0 0, 100% 64%, 60% 68%, 75% 96%, 52% 100%, 36% 73%, 10% 96%);
+  }
+
+  [data-resizing] .timeline-cursor {
+    inline-size: 1.35rem;
+    block-size: 0.78rem;
+    transform: translate(-50%, -50%);
+  }
+
+  [data-resizing] .timeline-cursor::before {
+    clip-path: polygon(0 50%, 29% 0, 29% 40%, 71% 40%, 71% 0, 100% 50%, 71% 100%, 71% 60%, 29% 60%, 29% 100%);
+  }
+
+  [data-pressing]:not([data-resizing]) .timeline-cursor::after {
+    inset: -0.44rem auto auto -0.44rem;
+    inline-size: 0.9rem;
+    block-size: 0.9rem;
+    border: 1px solid #e0e8ff;
+    border-radius: 50%;
+    background: #93aeff49;
+  }
+
+  @media (max-width: 30rem) {
+    .timeline-labels > span {
+      padding-inline: 0.3rem;
+      font-size: 0.64rem;
+    }
+
+    .timeline-track-solo {
+      display: none;
+    }
+
+    .timeline-ruler span:nth-child(even) {
+      display: none;
+    }
+
+    .timeline-clip-active {
+      padding-inline: 0.18rem;
+    }
+
+    .timeline-clip-text {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      font-size: 0.65rem;
+      line-height: 1.15;
+      white-space: normal;
+    }
+  }
+</style>

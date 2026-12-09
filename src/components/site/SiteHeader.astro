@@ -1,6 +1,6 @@
 ---
 import { navigationCopy } from '../../lib/navigation-copy'
-import { docsPath, downloadPath, homePath, languages, locales, releasePath, sitePath, withBase } from '../../lib/site'
+import { docsPath, downloadPath, homePath, languages, locales, releasePath, sitePath, sourceRepositories, withBase } from '../../lib/site'
 import type { Locale, Product, SiteView } from '../../lib/site'
 
 interface Props {
@@ -23,6 +23,7 @@ const copy = navigationCopy[locale]
       <a href={downloadPath(locale, product)} aria-current={view === 'download' ? 'page' : undefined}>{copy.download}</a>
       <a href={releasePath(locale, product)} aria-current={view === 'releases' ? 'page' : undefined}>{copy.updates}</a>
       <a href={docsPath(locale, product)}>{copy.docs}</a>
+      <a href={sourceRepositories[product]}>{copy.source}</a>
     </nav>
     <div class="site-preferences">
       <details class="language-picker">

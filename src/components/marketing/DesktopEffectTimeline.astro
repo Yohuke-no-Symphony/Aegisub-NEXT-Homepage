@@ -1,0 +1,219 @@
+---
+import type { StyleDemoCopy } from '../../lib/marketing-copy';
+
+interface Props {
+  copy: StyleDemoCopy;
+  caption: string;
+}
+
+const { copy, caption } = Astro.props;
+---
+
+<div class="effect-timeline">
+  <p class="desktop-demo-heading">{copy.timeline}</p>
+  <div class="effect-timeline-grid">
+    <div class="effect-track-header">
+      <span>▸</span>{copy.track}
+      <span class="effect-track-eye"></span><span class="effect-track-solo">S</span>
+    </div>
+    <div class="effect-track">
+      <div class="effect-ruler">
+        <span>00:24</span><span>00:26</span>
+      </div>
+      <div class="effect-clip effect-clip-script">{copy.scriptClip}</div>
+      <div class="effect-clip effect-clip-scale">
+        <span class="effect-clip-title">▾ {copy.scale}</span>
+        <span class="effect-curve">
+          <span class="effect-curve-line"></span>
+          <span class="effect-key effect-key--first"></span>
+          <span class="effect-key effect-key--second"></span>
+        </span>
+      </div>
+      <div class="effect-clip effect-clip-position">▸ {copy.position}</div>
+      <div class="effect-clip effect-clip-subtitle">{caption}</div>
+      <span class="effect-playhead"></span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .effect-timeline {
+    border-block-start: 1px solid var(--desktop-grid);
+  }
+
+  .effect-timeline-grid {
+    --ruler-height: 1.35rem;
+    display: grid;
+    grid-template-columns: minmax(3.4rem, 6.2rem) minmax(0, 1fr);
+  }
+
+  .effect-track-header {
+    display: flex;
+    align-self: stretch;
+    justify-content: flex-start;
+    gap: 0.3rem;
+    min-inline-size: 0;
+    margin-block-start: var(--ruler-height);
+    padding: 0 0.34rem 0.28rem;
+    align-items: end;
+    border-inline-end: 1px solid var(--desktop-grid);
+    background: var(--desktop-track-selected);
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+
+  .effect-track-eye,
+  .effect-track-solo {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 0.86rem;
+    block-size: 0.86rem;
+    margin-block-end: 0.01rem;
+    border: 1px solid var(--desktop-grid);
+    border-radius: 0.18rem;
+    background: var(--desktop-track);
+    font-size: 0.6rem;
+  }
+
+  .effect-track-eye {
+    margin-inline-start: auto;
+  }
+
+  .effect-track-eye::before {
+    inline-size: 0.53rem;
+    block-size: 0.3rem;
+    border: 1px solid var(--desktop-muted);
+    border-radius: 50%;
+    content: '';
+  }
+
+  .effect-track {
+    position: relative;
+    display: grid;
+    grid-template-rows: var(--ruler-height) 1.12rem 2.55rem 1.1rem 1.75rem;
+    padding-block-end: 0.25rem;
+    background:
+      repeating-linear-gradient(to right, var(--desktop-grid) 0 1px, transparent 1px 25%),
+      var(--desktop-surface);
+  }
+
+  .effect-ruler {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-block-start: 0.18rem;
+    background: repeating-linear-gradient(to right, var(--desktop-grid) 0 1px, transparent 1px 12.5%) left bottom / 100% 4px no-repeat;
+    color: var(--desktop-muted);
+    font: 0.64rem ui-monospace, monospace;
+  }
+
+  .effect-ruler span {
+    padding-inline-start: 0.22rem;
+  }
+
+  .effect-clip {
+    align-content: center;
+    min-inline-size: 0;
+    margin: 0.065rem 8% 0.065rem 15%;
+    padding-inline: 0.27rem;
+    overflow: hidden;
+    border: 1px solid var(--desktop-grid);
+    border-radius: 0.19rem;
+    background: var(--desktop-track);
+    font-size: 0.67rem;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .effect-clip-script {
+    margin-inline: 19% 48%;
+  }
+
+  .effect-clip-scale {
+    display: grid;
+    grid-template-rows: 1rem minmax(0, 1fr);
+    align-items: center;
+    border-color: var(--desktop-selection);
+    background: var(--desktop-track-selected);
+  }
+
+  .effect-clip-subtitle {
+    border-color: var(--desktop-selection);
+    background: light-dark(#c3d4ff, #3d529c);
+  }
+
+  .effect-curve {
+    position: relative;
+    align-self: stretch;
+    margin-inline: -0.27rem;
+    border-block-start: 1px solid var(--desktop-grid);
+    background: color-mix(in srgb, var(--desktop-surface) 25%, var(--desktop-track-selected));
+  }
+
+  .effect-curve-line {
+    position: absolute;
+    inset: 12% 0 14%;
+    background: light-dark(#8e5700, #f5c979);
+    clip-path: polygon(0 84%, 12% 84%, 33% 45%, 53% 23%, 68% 15%, 100% 15%, 100% 24%, 68% 24%, 53% 32%, 33% 54%, 12% 93%, 0 93%);
+  }
+
+  .effect-key {
+    position: absolute;
+    inset-inline-start: 12%;
+    inset-block-end: 17%;
+    inline-size: 0.35rem;
+    block-size: 0.35rem;
+    border: 1px solid light-dark(#243651, #fff);
+    background: #f5c979;
+    transform: translate(-50%, 50%) rotate(45deg);
+  }
+
+  .effect-key--second {
+    inset-inline-start: 68%;
+    inset-block-end: 75%;
+  }
+
+  :global([data-script='false']) .effect-clip-script,
+  :global([data-keys='0']) .effect-clip-scale,
+  :global([data-keys='1']) :is(.effect-curve-line, .effect-key--second) {
+    visibility: hidden;
+  }
+
+  .effect-playhead {
+    position: absolute;
+    inset-block: 0 0;
+    inset-inline-start: var(--effect-playhead, 68%);
+    inline-size: 2px;
+    background: var(--desktop-playhead);
+    transform: translateX(-50%);
+  }
+
+  .effect-playhead::before {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 50%;
+    inline-size: 0.55rem;
+    block-size: 0.45rem;
+    background: inherit;
+    clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
+    transform: translateX(-50%);
+    content: '';
+  }
+
+  @container (max-width: 22rem) {
+    .effect-timeline-grid {
+      grid-template-columns: minmax(3.25rem, min-content) minmax(0, 1fr);
+    }
+
+    .effect-track-header {
+      align-items: end;
+      gap: 0.23rem;
+    }
+
+    .effect-track-eye,
+    .effect-track-solo {
+      display: none;
+    }
+  }
+</style>

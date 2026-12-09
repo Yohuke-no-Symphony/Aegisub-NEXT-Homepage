@@ -36,7 +36,7 @@ description: 在时间线上拖动字幕片段的边缘，核对调整后的画�
 - 桌面版的正式版和 Beta 由发布标签决定。网页按版本和平台使用 GitHub Releases 上已上传的安装包链接。
 - Android APK 来自移动版 GitHub Releases。取得公开的 App Store 或 TestFlight 地址后，可在 `src/lib/releases/apple.ts` 设置 `appleDownload`。
 - 更新记录默认显示 GitHub Release 原文。译文可随 PR 放入 `src/content/release-notes/<产品>/<完整标签>/<语言>.md`，例如 `src/content/release-notes/desktop/rel/beta/1.0.0.4/ja.md`。文件正文直接使用 Markdown。
-- 首屏的桌面截图来自 Debug 工作台中的《被搭讪了》工程。更新图片时，用同一播放位置和工作台布局分别拍摄深浅主题，并在 `src/lib/hero-media.ts` 配置路径和相同的尺寸。桌面演示来自项目已有的智能吸附录屏。
+- 首屏的桌面截图来自 Debug 工作台中的《被搭讪了》工程。更新图片时，用同一播放位置和工作台布局分别拍摄深浅主题，并在 `src/lib/hero-media.ts` 配置路径和相同的尺寸。功能区的 HTML 演示位于 `src/components/marketing/`，配套的三语文案位于 `src/lib/marketing-copy.ts`。
 - iPhone 竖屏和 iPad 横屏的工作台截图存放在 `public/media/`。在 `src/lib/mobile-media.ts` 为每台设备配置尺寸相同的浅色和深色 WebP，首页会随网页主题切换。移动版演示也在这里配置。教程的图像使用对应手势和操作的实机画面。
 
 ## GitHub Pages
