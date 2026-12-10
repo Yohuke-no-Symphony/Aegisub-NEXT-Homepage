@@ -4,7 +4,7 @@ import { defineConfig } from 'astro/config'
 import { locales } from './src/lib/site.ts'
 
 export default defineConfig({
-  site: 'https://aeginext.yosymph.com',
+  site: process.env.SITE_ORIGIN ? new URL(process.env.SITE_ORIGIN).origin : undefined,
   trailingSlash: 'ignore',
   devToolbar: { enabled: false },
   integrations: [

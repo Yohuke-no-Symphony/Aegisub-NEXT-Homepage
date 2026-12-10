@@ -2,7 +2,7 @@
 import DemoFootage from './DemoFootage.astro';
 
 interface Props {
-  caption: string;
+  caption?: string;
   mode: 'video' | 'canvas';
   poster?: string;
 }
@@ -13,7 +13,7 @@ const { caption, mode, poster } = Astro.props;
 <div class:list={['desktop-preview', `desktop-preview--${mode}`]}>
   <div class="desktop-preview-stage">
     {mode === 'video' && <DemoFootage {poster} />}
-    <span class="desktop-preview-caption">{caption}</span>
+    <span class="desktop-preview-caption"><slot>{caption}</slot></span>
   </div>
 </div>
 

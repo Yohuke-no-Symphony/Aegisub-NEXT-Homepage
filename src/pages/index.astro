@@ -6,27 +6,20 @@ import { navigationCopy } from '../lib/navigation-copy'
 import { languages, locales } from '../lib/site'
 
 const fallbackLocale = 'en'
+const languageTags = locales.map((locale) => languages[locale].tag)
 ---
 
 <SiteLayout locale={fallbackLocale} title="AegiNext" description={navigationCopy[fallbackLocale].homeDescription}>
-  <script is:inline slot="head">
-    (() => {
-      const root = document.documentElement
-      const alternatives = Array.from(document.querySelectorAll('link[hreflang]:not([hreflang="x-default"])'))
-      const preferences = navigator.languages?.length ? navigator.languages : [navigator.language]
-      const languageOf = (tag) => tag.toLowerCase().split('-')[0]
-      const selected = preferences
-        .map((tag) => alternatives.find((link) => languageOf(link.hreflang) === languageOf(tag)))
-        .find(Boolean) ?? alternatives.find((link) => link.hreflang === root.lang)
+  <script slot="head" define:vars={{ languageTags }}>
+    const root = document.documentElement
+    const preferences = navigator.languages?.length ? navigator.languages : [navigator.language]
+    const languageOf = (tag) => tag.toLowerCase().split('-')[0]
+    const selected = preferences
+      .map((tag) => languageTags.find((supported) => languageOf(supported) === languageOf(tag)))
+      .find(Boolean) ?? root.lang
 
-      root.hidden = selected.hreflang !== root.lang
-      root.lang = selected.hreflang
-      document.querySelector('meta[property="og:url"]').content = selected.href
-      document.querySelector('link[rel="canonical"]').href = selected.href
-      const url = new URL(location.href)
-      url.pathname = new URL(selected.href).pathname
-      history.replaceState(history.state, '', url)
-    })()
+    root.hidden = selected !== root.lang
+    root.lang = selected
   </script>
   <HomePage locale={fallbackLocale} />
   <Fragment slot="after-content">

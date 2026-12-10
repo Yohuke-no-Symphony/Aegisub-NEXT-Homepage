@@ -13,7 +13,8 @@ interface Props {
 }
 
 const { locale, product = 'desktop', title, description, view = 'home' } = Astro.props
-const pageUrl = new URL(sitePath(locale, view, product), Astro.site)
+const metadataUrl = (path: string) => Astro.site ? new URL(path, Astro.site).href : path
+const pageUrl = metadataUrl(Astro.url.pathname === '/' ? '/' : sitePath(locale, view, product))
 const defaultPath = view === 'home' ? withBase('/') : sitePath(defaultLocale, view, product)
 const previewImage = product === 'desktop' ? 'desktop-dark.webp' : 'mobile-icon.webp'
 ---
@@ -28,14 +29,14 @@ const previewImage = product === 'desktop' ? 'desktop-dark.webp' : 'mobile-icon.
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={pageUrl.href} />
-    <meta property="og:image" content={new URL(withBase(`/media/${previewImage}`), Astro.site).href} />
+    <meta property="og:url" content={pageUrl} />
+    <meta property="og:image" content={metadataUrl(withBase(`/media/${previewImage}`))} />
     <link rel="icon" href={withBase('/favicon.png')} type="image/png" />
-    <link rel="canonical" href={pageUrl.href} />
+    <link rel="canonical" href={pageUrl} />
     {locales.map((language) => (
-      <link rel="alternate" hreflang={languages[language].tag} href={new URL(sitePath(language, view, product), Astro.site).href} />
+      <link rel="alternate" hreflang={languages[language].tag} href={metadataUrl(sitePath(language, view, product))} />
     ))}
-    <link rel="alternate" hreflang="x-default" href={new URL(defaultPath, Astro.site).href} />
+    <link rel="alternate" hreflang="x-default" href={metadataUrl(defaultPath)} />
     <script is:inline>
       (() => {
         try {

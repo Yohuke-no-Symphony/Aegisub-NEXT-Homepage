@@ -1,23 +1,35 @@
 ---
 import { demoTimecode } from '../../lib/demo-timeline';
+import { emphasisKeys } from '../../lib/style-demo-motion';
 import type { StyleDemoCopy } from '../../lib/marketing-copy';
 
 interface Props {
   copy: StyleDemoCopy;
   start: number;
   end: number;
-  secondKey: number;
   fadeDuration: number;
   clip: { start: number; end: number; zh: string };
 }
 
-const { copy, start, end, secondKey, fadeDuration, clip } = Astro.props;
+const { copy, start, end, fadeDuration, clip } = Astro.props;
 const clipStyle = {
   '--effect-clip-left': (clip.start - start) / (end - start) * 100 + '%',
   '--effect-clip-right': (end - clip.end) / (end - start) * 100 + '%',
   '--effect-fade-right': (end - clip.start - fadeDuration) / (end - start) * 100 + '%',
-  '--effect-second-key': (secondKey - clip.start) / (clip.end - clip.start) * 100 + '%',
 };
+const scales = emphasisKeys.map(key => key.scale);
+const minScale = Math.min(...scales);
+const maxScale = Math.max(...scales);
+const points = emphasisKeys.map(key => ({
+  x: key.time / (clip.end - clip.start) * 100,
+  y: 84 - (key.scale - minScale) / (maxScale - minScale) * 68,
+}));
+const curve = points.reduce((path, point, index) => {
+  if (index === 0) return `M ${point.x} ${point.y}`;
+  const previous = points[index - 1];
+  const third = (point.x - previous.x) / 3;
+  return `${path} C ${previous.x + third} ${previous.y}, ${point.x - third} ${point.y}, ${point.x} ${point.y}`;
+}, '');
 ---
 
 <div class="effect-timeline" style={clipStyle}>
@@ -35,9 +47,10 @@ const clipStyle = {
       <div class="effect-clip effect-clip-scale">
         <span class="effect-clip-title">▾ {copy.scale}</span>
         <span class="effect-curve">
-          <span class="effect-curve-line"></span>
-          <span class="effect-key effect-key--first"></span>
-          <span class="effect-key effect-key--second"></span>
+          <svg class="effect-curve-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <path d={curve} stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke" fill="none" />
+          </svg>
+          {points.map(({ x, y }) => <span class="effect-key" data-effect-key style={{ left: x + '%', top: y + '%' }}></span>)}
         </span>
       </div>
       <div class="effect-clip effect-clip-position">▸ {copy.position}</div>
@@ -165,31 +178,24 @@ const clipStyle = {
 
   .effect-curve-line {
     position: absolute;
-    inset-block: 24% 16%;
-    inset-inline: 0 calc(100% - var(--effect-second-key));
-    background: light-dark(#8e5700, #f5c979);
-    clip-path: polygon(0 96%, 20% 62%, 40% 34%, 60% 15%, 80% 4%, 100% 0%, 100% 5%, 80% 9%, 60% 20%, 40% 39%, 20% 67%, 0 100%);
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    color: light-dark(#8e5700, #f5c979);
+    clip-path: inset(0 var(--curve-hidden, 0%) 0 0);
   }
 
   .effect-key {
     position: absolute;
-    inset-inline-start: 0;
-    inset-block-end: 16%;
     inline-size: 0.35rem;
     block-size: 0.35rem;
     border: 1px solid light-dark(#243651, #fff);
     background: #f5c979;
-    transform: translate(-50%, 50%) rotate(45deg);
-  }
-
-  .effect-key--second {
-    inset-inline-start: var(--effect-second-key);
-    inset-block-end: 76%;
+    transform: translate(-50%, -50%) rotate(45deg);
   }
 
   :global([data-script='false']) .effect-clip-script,
-  :global([data-keys='0']) .effect-clip-scale,
-  :global([data-keys='1']) :is(.effect-curve-line, .effect-key--second) {
+  :global([data-keys='0']) .effect-clip-scale {
     visibility: hidden;
   }
 

@@ -2,6 +2,8 @@
 import { dialogueClips, dialogueStyles, referenceCanvas } from '../../lib/bilingual-demo';
 import { demoTimecode } from '../../lib/demo-timeline';
 import type { DemoControlsCopy, StyleDemoCopy } from '../../lib/marketing-copy';
+import { emphasisKeys } from '../../lib/style-demo-motion';
+import DemoCombo from './DemoCombo.astro';
 import DesktopDemoPreview from './DesktopDemoPreview.astro';
 import DesktopEffectTimeline from './DesktopEffectTimeline.astro';
 import FeatureDemo from './FeatureDemo.astro';
@@ -12,12 +14,15 @@ interface Props {
 }
 
 const { copy, controls } = Astro.props;
-const [, , punchClip] = dialogueClips;
+const [baseClip, , punchClip] = dialogueClips;
 const appearance = dialogueStyles[punchClip.zhStyle];
+const word = '举报';
+const first = punchClip.zh.indexOf(word);
+const after = first + word.length;
+const rangeLabel = `${first + 1}–${after} · ${word}`;
 const start = 30;
 const end = 34;
-const secondKey = punchClip.start + 1.7;
-const fadeDuration = 0.62;
+const fadeDuration = 0.34;
 const inspectionTime = punchClip.end - 0.1;
 ---
 
@@ -25,30 +30,31 @@ const inspectionTime = punchClip.end - 0.1;
   <div
     class="desktop-demo style-demo"
     data-style-demo
-    data-fill="gold"
-    data-keys="2"
+    data-keys={emphasisKeys.length}
     data-script="true"
     data-style-window-start={start}
     data-style-window-end={end}
-    data-style-second-key={secondKey}
     data-style-fade-duration={fadeDuration}
     data-style-inspection-time={inspectionTime}
     style={{
       '--effect-playhead': (inspectionTime - start) / (end - start) * 100 + '%',
       '--caption-family': `"${appearance.fontFamily}", var(--site-font)`,
-      '--caption-size': `max(0.7rem, ${appearance.fontSize / referenceCanvas.width * 100}cqw)`,
+      '--caption-size': 'clamp(0.95rem, 4.8cqw, 1.55rem)',
       '--caption-line-height': appearance.lineHeight,
       '--caption-stroke-color': appearance.stroke,
       '--caption-stroke-width': 2 * appearance.strokeWidth / referenceCanvas.width * 100 + 'cqw',
       '--caption-weight': appearance.bold ? 700 : 400,
-      '--caption-fill': appearance.fill,
+      '--caption-fill': dialogueStyles[baseClip.zhStyle].fill,
+      '--word-fill': appearance.fill,
     }}
     aria-hidden="true"
   >
     <div class="style-workbench">
       <div class="style-video-panel">
         <p class="desktop-demo-heading">{copy.preview}</p>
-        <DesktopDemoPreview mode="video" poster="/media/demo-style-poster.webp" caption={punchClip.zh} />
+        <DesktopDemoPreview mode="video" poster="/media/demo-style-poster.webp">
+          <span class="style-line" lang="zh-CN">{punchClip.zh.slice(0, first)}<span class="style-focus-word">{word}</span>{punchClip.zh.slice(after)}</span>
+        </DesktopDemoPreview>
       </div>
       <div class="style-effect-panel">
         <p class="desktop-demo-heading style-tab">{copy.effects}</p>
@@ -57,25 +63,25 @@ const inspectionTime = punchClip.end - 0.1;
           <span data-style-time>{demoTimecode(inspectionTime)}.{String(Math.round(inspectionTime * 1000) % 1000).padStart(3, '0')}</span>
         </div>
         <div class="style-effect-fields">
-          <span>{copy.scope}</span><span class="desktop-demo-field desktop-demo-field--choice">{copy.whole}</span>
+          <span>{copy.scope}</span><DemoCombo name="style-scope" options={[copy.whole, rangeLabel]} selected={1} />
           <span>{copy.state}</span><span class="desktop-demo-field desktop-demo-field--choice">{copy.normal}</span>
         </div>
         <div class="style-effect-group">▾ {copy.transform}</div>
         <div class="style-property">
           <span>{copy.position}</span>
           <div class="style-axes">
-            <span>X <span class="desktop-demo-field">960</span></span>
-            <span>Y <span class="desktop-demo-field">990</span></span>
+            <span>X <span class="desktop-demo-field" data-style-x>0</span></span>
+            <span>Y <span class="desktop-demo-field" data-style-y>0</span></span>
           </div>
-          <div class="style-actions"><span>⚙</span><span>◆</span><span>↶</span></div>
+          <div class="style-actions"><span>⚙</span><span class="style-key-control">◆</span><span>↶</span></div>
         </div>
         <div class="style-property style-property-scale">
           <span>{copy.scale}</span>
           <div class="style-axes">
-            <span>X <span class="desktop-demo-field" data-style-scale>1.18</span></span>
-            <span>Y <span class="desktop-demo-field" data-style-scale>1.18</span></span>
+            <span>X <span class="desktop-demo-field" data-style-scale>1.00</span></span>
+            <span>Y <span class="desktop-demo-field" data-style-scale>1.00</span></span>
           </div>
-          <div class="style-actions"><span>⚙</span><span class="style-key-control">◆</span><span>↶</span></div>
+          <div class="style-actions"><span>⚙</span><span class="style-key-control" data-pointer-target="scale-key">◆</span><span>↶</span></div>
         </div>
         <div class="style-effect-group">▸ {copy.typography}</div>
         <div class="style-effect-group">▾ {copy.fill}</div>
@@ -87,62 +93,82 @@ const inspectionTime = punchClip.end - 0.1;
         <div class="style-effect-group">▸ {copy.outline}</div>
       </div>
     </div>
-    <DesktopEffectTimeline {copy} {start} {end} {secondKey} {fadeDuration} clip={punchClip} />
+    <DesktopEffectTimeline {copy} {start} {end} {fadeDuration} clip={punchClip} />
   </div>
 </FeatureDemo>
 
 <script>
   import { dialogueClips, dialogueStyles } from '../../lib/bilingual-demo';
   import { bindDemoFootage } from '../../lib/demo-footage';
-  import { demoProgress, interpolate, mountDemo } from '../../lib/demo-playback';
+  import { bindDemoCombo, createDemoPointer } from '../../lib/demo-interactions';
+  import { demoProgress, mountDemo } from '../../lib/demo-playback';
   import { demoTimecode } from '../../lib/demo-timeline';
+  import { emphasisAt, emphasisKeys } from '../../lib/style-demo-motion';
 
   const [baseClip, , punchClip] = dialogueClips;
   const baseFill = dialogueStyles[baseClip.zhStyle].fill;
   const punchFill = dialogueStyles[punchClip.zhStyle].fill;
-  const playbackStart = 4_060;
+  const selectionTime = 950;
+  const playbackStart = 2_850;
   const mediaStart = punchClip.start - 0.2;
+  const lastKey = emphasisKeys[emphasisKeys.length - 1];
 
   for (const demo of document.querySelectorAll<HTMLElement>('[data-style-demo]')) {
     const readouts = [...demo.querySelectorAll<HTMLElement>('[data-style-scale]')];
     const timecode = demo.querySelector<HTMLElement>('[data-style-time]');
     const color = demo.querySelector<HTMLElement>('[data-style-color]');
-    if (!timecode || !color) continue;
+    const x = demo.querySelector<HTMLElement>('[data-style-x]');
+    const y = demo.querySelector<HTMLElement>('[data-style-y]');
+    if (!timecode || !color || !x || !y) continue;
 
     const start = Number(demo.dataset.styleWindowStart);
     const end = Number(demo.dataset.styleWindowEnd);
-    const secondKey = Number(demo.dataset.styleSecondKey);
     const fadeDuration = Number(demo.dataset.styleFadeDuration);
     const inspectionTime = Number(demo.dataset.styleInspectionTime);
     const playbackEnd = playbackStart + Math.round((inspectionTime - mediaStart) * 1000);
     const footage = bindDemoFootage(demo);
+    const setScope = bindDemoCombo(demo, 'style-scope');
+    const point = createDemoPointer(demo);
+    const markers = [...demo.querySelectorAll<HTMLElement>('[data-effect-key]')];
+    let shownKeys = -1;
 
-    mountDemo(demo, playbackEnd + 1_050, (elapsed) => {
-      const fill = elapsed >= 840 ? 'gold' : 'base';
-      if (demo.dataset.fill !== fill) {
-        demo.dataset.fill = fill;
-        const swatch = fill === 'gold' ? punchFill : baseFill;
-        demo.style.setProperty('--caption-fill', swatch);
-        color.textContent = swatch + 'FF';
+    mountDemo(demo, playbackEnd + 800, (elapsed) => {
+      const selected = elapsed >= selectionTime;
+      const reviewing = elapsed >= playbackStart;
+      const editTime = Math.max(0, Math.min(lastKey.time, (elapsed - selectionTime) / 1000));
+      const time = reviewing ? Math.min(inspectionTime, mediaStart + (elapsed - playbackStart) / 1000) : punchClip.start + editTime;
+      const relative = time - punchClip.start;
+      const motion = emphasisAt(relative);
+      const count = reviewing ? emphasisKeys.length : emphasisKeys.filter(key => key.time <= editTime).length;
+      if (count !== shownKeys) {
+        shownKeys = count;
+        demo.dataset.keys = String(count);
+        markers.forEach((marker, index) => { marker.hidden = index >= count; });
+        const lastVisible = count ? emphasisKeys[count - 1].time : 0;
+        demo.style.setProperty('--curve-hidden', (1 - lastVisible / (punchClip.end - punchClip.start)) * 100 + '%');
       }
-      const keys = elapsed >= 2960 ? '2' : elapsed >= 1800 ? '1' : '0';
-      if (demo.dataset.keys !== keys) demo.dataset.keys = keys;
-      demo.toggleAttribute('data-key-pressed', (elapsed >= 1800 && elapsed < 1980) || (elapsed >= 2960 && elapsed < 3140));
-      const script = String(elapsed >= 3570);
-      if (demo.dataset.script !== script) demo.dataset.script = script;
-
-      const seek = demoProgress(elapsed, 2020, 2960);
-      const playback = demoProgress(elapsed, playbackStart, playbackEnd);
-      const time = elapsed >= playbackStart ? interpolate(mediaStart, inspectionTime, playback) : interpolate(punchClip.start, secondKey, seek);
-      const progress = demoProgress(time, punchClip.start, secondKey);
-      const scale = keys === '2' ? 1 + 0.18 * (1 - (1 - progress) ** 2) : 1 + 0.18 * seek;
-      const opacity = elapsed >= playbackStart ? demoProgress(time, punchClip.start, punchClip.start + fadeDuration) : 1;
-      footage.sync(time, elapsed >= playbackStart && elapsed < playbackEnd);
+      const pressed = !reviewing && count > 0 && (elapsed - selectionTime) / 1000 - emphasisKeys[count - 1].time < 0.10;
+      setScope(selected ? 1 : 0, elapsed >= 400 && !selected, elapsed >= 650 ? 1 : 0);
+      if (!selected) point(elapsed < 650 ? 'style-scope' : 'style-scope-1', (elapsed >= 400 && elapsed < 505) || elapsed >= 840);
+      else point(elapsed < selectionTime + lastKey.time * 1000 + 120 ? 'scale-key' : null, pressed);
+      demo.toggleAttribute('data-key-pressed', pressed);
+      demo.dataset.script = String(elapsed >= 2600);
+      const fill = selected ? punchFill : baseFill;
+      if (color.textContent !== fill + 'FF') {
+        demo.style.setProperty('--word-fill', fill);
+        color.textContent = fill + 'FF';
+      }
+      const positionX = selected ? '0' : '960';
+      const positionY = selected ? String(Math.round(motion.y)) : '990';
+      if (x.textContent !== positionX) x.textContent = positionX;
+      if (y.textContent !== positionY) y.textContent = positionY;
+      footage.sync(time, reviewing && elapsed < playbackEnd);
       demo.style.setProperty('--effect-playhead', demoProgress(time, start, end) * 100 + '%');
-      demo.style.setProperty('--caption-scale', String(scale));
-      demo.style.setProperty('--caption-opacity', String(opacity));
+      demo.style.setProperty('--word-y', motion.y / dialogueStyles[punchClip.zhStyle].fontSize + 'em');
+      demo.style.setProperty('--word-scale', String(motion.scale));
+      demo.style.setProperty('--caption-opacity', String(reviewing ? demoProgress(relative, 0, fadeDuration) : 1));
 
-      const value = scale.toFixed(2);
+      const value = motion.scale.toFixed(2);
       for (const readout of readouts) {
         if (readout.textContent !== value) readout.textContent = value;
       }
@@ -155,8 +181,16 @@ const inspectionTime = punchClip.end - 0.1;
 
 <style>
   .style-demo {
-    --caption-scale: 1.18;
     container-type: inline-size;
+  }
+
+  .style-line { white-space: nowrap; }
+
+  .style-focus-word {
+    display: inline-block;
+    color: var(--word-fill);
+    transform: translateY(var(--word-y, 0em)) scale(var(--word-scale, 1));
+    transform-origin: 50% 85%;
   }
 
   .style-workbench {
@@ -256,8 +290,7 @@ const inspectionTime = punchClip.end - 0.1;
     color: var(--desktop-muted);
   }
 
-  [data-keys='1'] .style-key-control,
-  [data-keys='2'] .style-key-control {
+  .style-demo:not([data-keys='0']) .style-key-control {
     color: var(--desktop-selection);
   }
 
@@ -271,7 +304,7 @@ const inspectionTime = punchClip.end - 0.1;
     inline-size: 0.78rem;
     block-size: 0.78rem;
     border: 1px solid var(--desktop-grid);
-    background: var(--caption-fill, #fff);
+    background: var(--word-fill);
   }
 
   @container (max-width: 30rem) {

@@ -261,7 +261,7 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
         title: '让几个字动起来',
         description: '选中想强调的字，加上缩放关键帧，让它们在说出口时弹一下。弹多大、什么时候落回去，都能在时间线上调。',
         highlights: [
-          { title: '调动作的快慢', description: '演示里放大的是整句字幕。拖动关键帧改时间，用曲线调整动作的快慢。' },
+          { title: '调动作的快慢', description: '「举报」两个字先往下一沉，再弹起来。把起跳和落地的关键帧拉开，这一下就能在空中多停一会儿。' },
           { title: '让字幕一点点露出来', description: '在预览里拖动蒙版节点，用关键帧改变蒙版的形状，控制哪里先露出来。' },
         ],
       },
@@ -382,7 +382,7 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
       timeline: '时间线',
       track: '中文',
       scriptClip: '淡入',
-      description: '调整字幕填充并添加缩放关键帧。时间线在父字幕片段上方叠放脚本实例和原生属性行。',
+      description: '在「估计早被举报了吧」里选中「举报」。这两个字变成金色，跟着位置和缩放关键帧向上弹起，落下后又轻轻跳了一下。',
     },
     dslDemo: {
       library: '效果库',
@@ -528,7 +528,7 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
         title: '強調したい言葉だけ動かす',
         description: '文字を選んで拡大率のキーフレームを打つと、そのひと言が声に合わせて弾みます。どこまで大きくするか、いつ元に戻すかはタイムラインで調整できます。',
         highlights: [
-          { title: '動きに緩急をつける', description: 'デモでは一行まるごと拡大しています。キーフレームを動かしてタイミングを決め、カーブで動きに緩急をつけます。' },
+          { title: '動きに緩急をつける', description: '「举报」の二文字が少し沈んでから跳ね上がります。踏み切りと着地のキーフレームを離すと、ふわっと長めに跳ねます。' },
           { title: '文字を少しずつ見せる', description: 'プレビュー上でマスクの制御点を動かし、キーフレームで形を変えると、文字が現れる範囲を調整できます。' },
         ],
       },
@@ -649,7 +649,7 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
       timeline: 'タイムライン',
       track: '中国語',
       scriptClip: 'フェードイン',
-      description: '字幕の塗りを変え、拡大率のキーフレームを追加します。タイムラインではスクリプトと手動のエフェクトが字幕クリップの上に重なります。',
+      description: '「估计早被举报了吧」の中から「举报」を選びます。金色になった二文字が、位置と拡大率のキーフレームに合わせて跳ね上がり、着地してもう一度小さく弾みます。',
     },
     dslDemo: {
       library: 'エフェクトライブラリ',
@@ -795,7 +795,7 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
         title: 'Make a word bounce',
         description: 'Add scale keyframes to the words you want to emphasize so they bounce as they’re spoken. On the timeline, set how big they get and when they settle back.',
         highlights: [
-          { title: 'Set the pace', description: 'The demo scales the whole line. Drag a keyframe to change the timing or shape the curve to ease into a movement.' },
+          { title: 'Set the pace', description: '举报 (“report”) dips, then springs up. Move the takeoff and landing keyframes farther apart to give the word more time in the air.' },
           { title: 'Reveal the text a little at a time', description: 'Drag the points of a mask in the preview, then keyframe its shape to control which part of the subtitle shows first.' },
         ],
       },
@@ -916,7 +916,7 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
       timeline: 'Timeline',
       track: 'Chinese',
       scriptClip: 'Fade in',
-      description: 'Change the subtitle fill and add scale keyframes. The timeline stacks scripted and native effects above the parent subtitle clip.',
+      description: 'In 估计早被举报了吧, the editor selects 举报 (“report”). The two characters turn gold, spring up, then settle with a smaller bounce as the playhead follows their position and scale keyframes.',
     },
     dslDemo: {
       library: 'Effect Library',
