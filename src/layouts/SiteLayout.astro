@@ -1,7 +1,5 @@
 ---
-import SiteFooter from '../components/site/SiteFooter.astro'
-import SiteHeader from '../components/site/SiteHeader.astro'
-import { navigationCopy } from '../lib/navigation-copy'
+import SiteBody from '../components/site/SiteBody.astro'
 import { defaultLocale, languages, locales, sitePath, withBase } from '../lib/site'
 import type { Locale, Product, SiteView } from '../lib/site'
 import '../styles/site.css'
@@ -16,6 +14,7 @@ interface Props {
 
 const { locale, product = 'desktop', title, description, view = 'home' } = Astro.props
 const pageUrl = new URL(sitePath(locale, view, product), Astro.site)
+const defaultPath = view === 'home' ? withBase('/') : sitePath(defaultLocale, view, product)
 const previewImage = product === 'desktop' ? 'desktop-dark.webp' : 'mobile-icon.webp'
 ---
 
@@ -36,7 +35,7 @@ const previewImage = product === 'desktop' ? 'desktop-dark.webp' : 'mobile-icon.
     {locales.map((language) => (
       <link rel="alternate" hreflang={languages[language].tag} href={new URL(sitePath(language, view, product), Astro.site).href} />
     ))}
-    <link rel="alternate" hreflang="x-default" href={new URL(sitePath(defaultLocale, view, product), Astro.site).href} />
+    <link rel="alternate" hreflang="x-default" href={new URL(defaultPath, Astro.site).href} />
     <script is:inline>
       (() => {
         try {
@@ -47,13 +46,12 @@ const previewImage = product === 'desktop' ? 'desktop-dark.webp' : 'mobile-icon.
         }
       })()
     </script>
+    <slot name="head" />
   </head>
   <body class="site-body">
-    <a class="skip-link" href="#main-content">{navigationCopy[locale].skip}</a>
-    <SiteHeader {locale} {product} {view} />
-    <main id="main-content">
+    <SiteBody {locale} {product} {view}>
       <slot />
-    </main>
-    <SiteFooter {locale} {product} />
+    </SiteBody>
+    <slot name="after-content" />
   </body>
 </html>

@@ -1,0 +1,21 @@
+---
+import { navigationCopy } from '../../lib/navigation-copy'
+import type { Locale, Product, SiteView } from '../../lib/site'
+import SiteFooter from './SiteFooter.astro'
+import SiteHeader from './SiteHeader.astro'
+
+interface Props {
+  locale: Locale
+  product?: Product
+  view?: SiteView
+}
+
+const { locale, product = 'desktop', view = 'home' } = Astro.props
+---
+
+<a class="skip-link" href="#main-content">{navigationCopy[locale].skip}</a>
+<SiteHeader {locale} {product} {view} />
+<main id="main-content">
+  <slot />
+</main>
+<SiteFooter {locale} {product} />

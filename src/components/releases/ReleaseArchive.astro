@@ -3,8 +3,9 @@ import type { Locale, Product } from "../../lib/site";
 import { releaseCopy, releaseDate } from "../../lib/releases/copy";
 import { productReleases } from "../../lib/releases/data";
 import { renderReleaseNotes } from "../../lib/releases/markdown";
-import { githubReleasesUrl } from "../../lib/releases/model";
+import { githubReleasesUrl, releaseChannels } from "../../lib/releases/model";
 import { releaseNoteText } from "../../lib/releases/note-overrides";
+import ReleaseVersionPicker from "./ReleaseVersionPicker.astro";
 
 interface Props {
   locale: Locale;
@@ -17,38 +18,151 @@ const releases = (await productReleases(product)).toSorted((left, right) => righ
 const entries = await Promise.all(releases.map(async (release) => {
   const { markdown, original } = releaseNoteText(locale, product, release);
   const html = markdown ? await renderReleaseNotes(markdown, release, product) : "";
-  return { release, original, html };
+  return { id: `release-${release.tag.replaceAll("/", "-")}`, release, original, html };
 }));
+const groups = releaseChannels.map((channel) => ({
+  channel,
+  entries: entries.filter(({ release }) => release.channel === channel),
+}));
+const defaultChannel = groups.find((group) => group.entries.length)?.channel ?? releaseChannels[0];
 ---
 
-<div class="archive">
-  <a class="github-link" href={githubReleasesUrl(product)}>{copy.github}</a>
-  {entries.length ? (
-    entries.map(({ release, original, html }) => (
-      <article class="release">
-        <header class="release-header">
-          <h2>{release.version}</h2>
-          <p>
-            <span>{copy.channels[release.channel]}</span>
+<div class="archive" data-default-channel={defaultChannel}>
+  <div class="archive-toolbar">
+    <nav class="channel-tabs" aria-label={copy.releaseChannel}>
+      {groups.map(({ channel }) => (
+        <a id={`tab-${channel}`} href={`#${channel}`} aria-controls={channel}>{copy.channels[channel]}</a>
+      ))}
+    </nav>
+    <a class="github-link" href={githubReleasesUrl(product)}>{copy.github}</a>
+  </div>
+  {groups.map(({ channel, entries }) => (
+    <section id={channel} class="release-panel" aria-labelledby={`tab-${channel}`}>
+      <noscript><h2>{copy.channels[channel]}</h2></noscript>
+      {entries.map(({ id, release, original, html }) => (
+        <article class="release">
+          <header class="release-header">
+            <h2 {id} tabindex="-1">{release.version}</h2>
             <time datetime={release.publishedAt}>{releaseDate(locale, release.publishedAt)}</time>
-          </p>
-        </header>
-        <div class="release-content">
-          {html && original && <p class="note-label">{copy.original}</p>}
-          {html ? <div class="note-body" set:html={html} /> : <p class="note-label">{copy.noNotes}</p>}
-          <a class="github-link" href={release.url}>{copy.github}</a>
-        </div>
-      </article>
-    ))
-  ) : (
-    <p class="empty">{copy.noRelease}</p>
-  )}
+          </header>
+          <div class="release-content">
+            {html && original && <p class="note-label">{copy.original}</p>}
+            {html ? <div class="note-body" set:html={html} /> : <p class="note-label">{copy.noNotes}</p>}
+            <a class="github-link" href={release.url}>{copy.github}</a>
+          </div>
+        </article>
+      ))}
+      {entries.length ? <ReleaseVersionPicker {locale} {entries} /> : <p class="empty">{copy.noRelease}</p>}
+    </section>
+  ))}
 </div>
+
+<script>
+  function fragmentTarget() {
+    try {
+      return document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    } catch {
+      return null;
+    }
+  }
+
+  for (const archive of document.querySelectorAll<HTMLElement>(".archive")) {
+    const tabList = archive.querySelector<HTMLElement>(".channel-tabs")!;
+    const tabs = Array.from(tabList.querySelectorAll("a"));
+    const panels = Array.from(archive.querySelectorAll<HTMLElement>(".release-panel"));
+    tabList.setAttribute("role", "tablist");
+
+    function selectChannel(channel: string) {
+      for (const panel of panels) panel.hidden = panel.id !== channel;
+      for (const tab of tabs) {
+        const selected = tab.hash === `#${channel}`;
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+      }
+    }
+
+    function syncFromFragment(initial = false) {
+      const target = fragmentTarget();
+      const panel = target?.closest<HTMLElement>(".release-panel");
+      if (!initial && location.hash && !panel) return;
+      const revealTarget = panel && (initial || panel.hidden);
+      selectChannel(panel?.id ?? archive.dataset.defaultChannel!);
+      if (revealTarget) target?.scrollIntoView();
+    }
+
+    for (const panel of panels) {
+      panel.setAttribute("role", "tabpanel");
+      panel.tabIndex = 0;
+    }
+    tabs.forEach((tab, index) => {
+      tab.setAttribute("role", "tab");
+      const shortcuts = new Map([
+        ["ArrowLeft", tabs[(index + tabs.length - 1) % tabs.length]],
+        ["ArrowRight", tabs[(index + 1) % tabs.length]],
+        ["Home", tabs[0]],
+        ["End", tabs[tabs.length - 1]],
+        [" ", tab],
+      ]);
+      tab.addEventListener("click", (event) => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if (location.hash !== tab.hash) history.pushState(null, "", tab.hash);
+        selectChannel(tab.hash.slice(1));
+      });
+      tab.addEventListener("keydown", (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        const next = shortcuts.get(event.key);
+        if (!next) return;
+        event.preventDefault();
+        next.focus();
+        next.click();
+      });
+    });
+
+    syncFromFragment(true);
+    window.addEventListener("hashchange", () => syncFromFragment());
+  }
+</script>
 
 <style>
   .archive {
     display: grid;
     gap: 1.25rem;
+    min-width: 0;
+  }
+
+  .archive-toolbar,
+  .channel-tabs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+  }
+
+  .archive-toolbar {
+    justify-content: space-between;
+  }
+
+  .channel-tabs a {
+    padding-block: 0.5rem;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .channel-tabs a:hover,
+  .channel-tabs a[aria-selected="true"] {
+    color: var(--text);
+    border-bottom-color: currentColor;
+  }
+
+  .release-header h2 {
+    scroll-margin-block-start: 5rem;
+  }
+
+  .release-panel {
+    scroll-margin-block-start: 9rem;
   }
 
   .github-link {
@@ -73,19 +187,17 @@ const entries = await Promise.all(releases.map(async (release) => {
   }
 
   .release-header h2,
-  .release-header p,
   .note-label,
   .empty {
     margin: 0;
   }
 
-  .release-header p {
-    display: grid;
-    gap: 0.25rem;
+  .release-header time {
+    display: block;
     margin-block-start: 0.5rem;
   }
 
-  .release-header p,
+  .release-header time,
   .note-label,
   .empty {
     color: var(--muted);
@@ -99,6 +211,7 @@ const entries = await Promise.all(releases.map(async (release) => {
   .release-content {
     min-width: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
     align-content: start;
   }
@@ -150,11 +263,15 @@ const entries = await Promise.all(releases.map(async (release) => {
     .release {
       grid-template-columns: 1fr;
     }
+  }
 
-    .release-header p {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.25rem 0.75rem;
+  @media (max-width: 880px) {
+    .release-header h2 {
+      scroll-margin-block-start: 1rem;
+    }
+
+    .release-panel {
+      scroll-margin-block-start: 5rem;
     }
   }
 </style>

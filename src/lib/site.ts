@@ -30,7 +30,7 @@ export function withBase(path: string): string {
 }
 
 export function homePath(locale: Locale): string {
-  return withBase(`/${locale}/`)
+  return withBase(`/${locale}`)
 }
 
 export function downloadPath(locale: Locale, product: Product): string {

@@ -3,6 +3,8 @@ import type { AssetPlatform, ReleaseChannel } from "./model.ts";
 
 interface ReleaseCopy {
   channels: Record<ReleaseChannel, string>;
+  releaseChannel: string;
+  jumpToVersion: string;
   platforms: Record<AssetPlatform, string>;
   apple: string;
   noRelease: string;
@@ -17,6 +19,8 @@ interface ReleaseCopy {
 export const releaseCopy: Record<Locale, ReleaseCopy> = {
   "zh-cn": {
     channels: { stable: "正式版", beta: "测试版" },
+    releaseChannel: "发布渠道",
+    jumpToVersion: "定位版本",
     platforms: {
       "windows-x64": "Windows x64",
       "mac-arm64": "macOS（Apple 芯片）",
@@ -34,6 +38,8 @@ export const releaseCopy: Record<Locale, ReleaseCopy> = {
   },
   ja: {
     channels: { stable: "安定版", beta: "ベータ版" },
+    releaseChannel: "リリースチャンネル",
+    jumpToVersion: "バージョンを選択",
     platforms: {
       "windows-x64": "Windows x64",
       "mac-arm64": "macOS（Apple シリコン）",
@@ -51,6 +57,8 @@ export const releaseCopy: Record<Locale, ReleaseCopy> = {
   },
   en: {
     channels: { stable: "Stable", beta: "Beta" },
+    releaseChannel: "Release channel",
+    jumpToVersion: "Jump to version",
     platforms: {
       "windows-x64": "Windows x64",
       "mac-arm64": "macOS (Apple silicon)",

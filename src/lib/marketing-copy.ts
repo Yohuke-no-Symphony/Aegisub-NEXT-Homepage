@@ -184,7 +184,7 @@ interface EditionCopy {
 }
 
 interface MarketingCopy {
-  headline: string;
+  headline: readonly string[];
   introduction: string;
   comparison: {
     label: string;
@@ -225,8 +225,8 @@ interface MarketingCopy {
 
 export const marketingCopy: Record<Locale, MarketingCopy> = {
   'zh-cn': {
-    headline: '现代字幕工作台',
-    introduction: '多轨字幕编辑、波形打轴、自定义字幕样式和关键帧特效。桌面版支持 ONNX 离线智能吸附，也可通过本地 MCP 连接助手，在工程里转写和翻译对白。',
+    headline: ['下一代', '字幕工作台'],
+    introduction: '原文一轨，译文一轨。看着波形拖动字幕，对准角色开口的那一刻。想强调哪几个字，就给它们加个动效。做好后，直接导出带字幕的视频。',
     comparison: {
       label: '拖动比较浅色和深色主题',
       light: '浅色',
@@ -238,79 +238,72 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
     featuresTitle: '从打轴到成片',
     features: {
       timing: {
-        title: '非线性字幕轴编辑',
-        description: '把原文、译文和旁白放在不同轨道，直接拖动字幕片段来移动或裁剪。波形和语谱图同轴显示，拖动时可吸附到其他片段的边界。',
+        title: '原文和译文，分轨对齐',
+        description: '两条轨道共用一条时间线。哪句译文出早了，就把它往后拖一点，再放一遍听听。',
       },
       styleDefinition: {
-        title: '字幕样式定义',
-        description: '《被搭讪了》的普通对白用米白色。复制一份样式，把字色调成金色，就有了「估计早被举报了吧」这句用的样式。',
+        title: '给笑点换个颜色',
+        description: '普通对白用米白色，到了「估计早被举报了吧」这句，换成金色。调好的样式可以用在一句字幕上，也可以套给整条轨道。',
         highlights: [
-          { title: '把字幕放在想要的位置', description: '在 Aegisub 里，可以用 ASS 对齐和定位标签摆放字幕。这里按住 Shift 和 Alt 点九宫格就能把字幕移到对应位置。设好参考分辨率，换画幅时还能选按宽度还是高度缩放。' },
-          { title: '给整条轨换样式', description: '右键中文轨选好样式，点「是」，已有的中文对白就一起换色。想让新加的字幕也用这套样式，勾上「自动应用轨道样式」就行。日文轨保留自己的字号和颜色。' },
+          { title: '把字幕摆到画面上方', description: '按住 Shift 和 Alt 点九宫格，选好字幕的位置。换画幅时，还能选按宽度或高度缩放。' },
+          { title: '下一句沿用这个样式', description: '开启「自动应用轨道样式」，新加的对白也会用这套字号和颜色。' },
         ],
       },
       karaoke: {
-        title: '卡拉 OK 歌词',
-        description: '拿《夜半旋律》里的「永い永い夜 超えてきたよ」试试。拆开「永い」给两个字分别对拍，遇到连唱时再合成一段。把「夜」拖长对齐拖音，播放时颜色随歌声扫过整句。',
+        title: '唱到哪个字，就亮哪个字',
+        description: '连着唱的词可以合在一起。遇到拖长的「夜」，把这个字的高亮也拉长，让颜色跟着歌声走。',
         highlights: [
-          { title: '逐字卡拍', description: '拆分只会等分选中组的时长，带组合符号的字和表情会保持完整。每个字都能独立调整起止。' },
-          { title: '连唱共用一段计时', description: '文字连续、时间相接且高亮方式相同的组可以合并。组里的字仍能单独设置高亮外观。' },
+          { title: '两个字，分开对拍', description: '拆开「永い」，就能分别调整「永」和「い」亮起的时间。' },
+          { title: '给重音换个颜色', description: '几个字合在一起计时，也能让其中一个字亮起时用另一种颜色。' },
         ],
       },
       styling: {
-        title: '字幕关键帧特效',
-        description: '字幕片段有自己的特效行。选择要调整的属性，就能在时间线上改动画，并对照视频预览。',
+        title: '让几个字动起来',
+        description: '选中想强调的字，加上缩放关键帧，让它们在说出口时弹一下。弹多大、什么时候落回去，都能在时间线上调。',
         highlights: [
-          { title: '直接编辑关键帧和曲线', description: '展开片段的特效行，调整位置、缩放和旋转的关键帧。旋转的 X、Y、Z 分量可分别编辑曲线。' },
-          { title: '给选中字词做局部动画', description: '创建一个文字范围后，可以单独移动、缩放或旋转这几个字，局部变换沿用原有排版和占位。' },
-          { title: '让矢量蒙版随画面变化', description: '在视频预览中拖动蒙版节点和控制柄，用关键帧制作形变，跟随画面调整字幕的可见区域。' },
+          { title: '调动作的快慢', description: '演示里放大的是整句字幕。拖动关键帧改时间，用曲线调整动作的快慢。' },
+          { title: '让字幕一点点露出来', description: '在预览里拖动蒙版节点，用关键帧改变蒙版的形状，控制哪里先露出来。' },
         ],
       },
       dsl: {
-        title: '特效脚本 DSL',
-        description: '用 .aegifx 编写可复用的字幕动画。在效果库里试调参数、预览当前草稿。应用到时间线后，每个特效实例都可以单独调整。',
+        title: '写好的动效，下句接着用',
+        description: '把弹入动画写成 .aegifx 脚本。下次遇到一句包袱，套上同一个效果，再单独调这一句的幅度和时长。',
         highlights: [
-          { title: '非破坏性实例化', description: '每次应用都会创建独立实例。调参、裁剪或禁用实例时，脚本模板和原生关键帧都可继续编辑。' },
-          { title: '声明式', description: '用属性、关键帧和时间段描述效果，预览随源码和参数更新。' },
-          { title: '原生有序通道栈', description: '脚本和手工动画由同一组原生通道自下而上合成。交换顺序可以让倍率叠加或被上层的绝对值覆盖。' },
-          { title: '原生弹性时间分配', description: '固定段保留指定时长，弹性段按权重分配余量。实例变短时，留白能先缩短，动作节奏仍可保留。' },
+          { title: '边写边看', description: '在效果库里改动脚本或参数，预览就能看到这一句弹多大。' },
+          { title: '换个顺序试试', description: '交换脚本和手调关键帧的顺序，看看两种动效叠起来是什么样。' },
+          { title: '短句少停一会儿', description: '把停顿设为弹性时段。对白变短时，就可以先缩短停顿，保留弹入的节奏。' },
         ],
       },
       effectLibrary: {
-        title: '效果库导入与导出',
-        description: '想把金色的字幕和「笑点弹入」一起发给搭档？在效果库里勾上样式和脚本，就能打成一个 .aegilibrary 包。',
+        title: '把样式、字体和特效一起发给搭档',
+        description: '选好这集用过的样式和特效，连同字体打成一个包。搭档导入后，下一集就能接着用。',
         highlights: [
-          { title: '一个包带上字体', description: '在 Aegisub 里，样式、字体和 Automation 脚本要分别整理。这里可以把字体一起打包，对方导入后就能在应用里用。' },
-          { title: '遇到同名项再决定', description: '导入前能看到哪些是新增、哪些会冲突。比如收下新脚本，原来的样式则可以保留，也可以换成包里的版本。' },
+          { title: '同名样式，自己选', description: '导入前就能看到重名项。可以换成搭档的版本，也可以保留自己的样式，只收下新特效。' },
         ],
       },
       livePreview: {
-        title: '流畅的实时预览',
-        description: '从「可要是 Nano」听到「估计早被举报了吧」，一边播，一边看中日字幕有没有对上声音。想再听一遍，直接把播放头拖回去。',
-        highlights: [
-          { title: '两条轨一起看', description: 'Aegisub 能实时预览 ASS 字幕。这里的原文和译文各占一轨，挪位置、改关键帧时，直接看片就知道两行字有没有挤在一起。' },
-          { title: '拖动时流畅，松手看细节', description: '拖播放头时会临时降低预览分辨率，松手就恢复所选画质。设备支持时，视频用硬件解码，画面和字幕交给 GPU 合成。' },
-        ],
+        title: '画面和字幕都跟手',
+        description: '快速拖动时间线，边拖边看对应的画面和字幕。放大调一句，缩小看整段，来回滚动也顺畅。',
       },
       videoExport: {
-        title: '硬件加速压制',
-        description: '字幕对好了，就在工程里选「烧录字幕」。在支持的设备上可以开 GPU 编码，赶着出试看版时把速度调到「极快」。',
+        title: '做好的字幕，直接出片',
+        description: '把字幕烧录进视频，字色和动效都留在画面里。想让观众自己开关字幕，也可以把字幕封装成视频里的一条轨道。',
         highlights: [
-          { title: '在编辑器里出成片', description: '用 Aegisub 做完字幕，通常还要交给外部工具压制。这里选好格式和码率就能开始。只想加一条可开关的字幕轨，也可以直接封装，省去音视频重编码。' },
-          { title: '让硬件分担编码', description: '压 H.264 或 HEVC 时，Mac 可用 VideoToolbox，Windows 可用设备支持的 NVENC、QSV 或 AMF。使用 VideoToolbox 硬解时，还能在合成当前帧字幕的同时读下一帧。' },
+          { title: '先出一份试看版', description: '在支持的设备上开启硬件编码，把压制速度调到「极快」。' },
+          { title: '保留原片画质', description: '内挂字幕时，原视频和音轨会直接复制到成片里。' },
         ],
       },
       mcp: {
-        title: '桌面版的本地 MCP',
-        description: '已连接的助手可以在打开的工程里转写或翻译对白，把结果写回字幕轨，再截取预览帧检查排版。',
+        title: '让 AI 先听写一遍',
+        description: '在桌面版通过 MCP 连上 AI，让它把对白和译文写进字幕轨。播放原片，就能逐句校对。',
         highlights: [
-          { title: '一键配置本机 Harness', description: '在「设置 → MCP」启用支持并检测客户端，再为 ChatGPT / Codex、Claude Code、DeepSeek Harness、Google Antigravity 或 WorkBuddy 点击「注册」。AegiNext 会写入连接配置，随后在客户端重载 MCP。' },
-          { title: '一键安装字幕制作 Skill', description: '在同一个客户端行点击「安装 Skill」，安装随包提供的 aeginext-mcp。新建客户端会话后即可让助手使用它。' },
+          { title: '接上常用的 AI', description: '在「设置 → MCP」里注册客户端，还能在同一处装上字幕制作 Skill。' },
+          { title: '先听拿不准的几句', description: '请 AI 把听不清的对白标红，校对时就能先回听这几句。' },
         ],
       },
       onnx: {
-        title: 'ONNX 智能吸附',
-        description: 'Koumori 在本地以 10 毫秒为步长提取音频特征，预测人声的起止点。把字幕边缘拖到对应预测点附近，就会自动吸附。',
+        title: '找到一句话的开头和结尾',
+        description: 'Koumori 在电脑上分析人声，标出可能的起止点。把字幕边缘拖到标记附近，就会自动吸附。',
       },
     },
     demoControls: { replay: '从头播放' },
@@ -444,7 +437,7 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
       timeline: '时间线',
       lowest: '低清 · 320p',
       standard: '标准 · 720p',
-      description: '对照时间线播放《被搭讪了》的中日字幕，拖回上一句，暂停后打开画质菜单，切到 1080p 检查字幕。',
+      description: '沿着时间线拖动，《被搭讪了》的画面和中日两行字幕随位置一起切换。',
     },
     videoExportDemo: {
       title: '压制',
@@ -484,14 +477,14 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
     editions: {
       desktop: {
         name: 'AegiNext 桌面版',
-        description: '按自己的习惯摆放面板、设置快捷键。做好后可以保存字幕文件、烧录字幕，或把可开关的字幕封装进视频。',
+        description: '把预览、波形和时间线摆到顺手的位置。在电脑上排好双语字幕、细调动效，直接压制成片。',
         platforms: 'Windows · macOS',
         download: '下载桌面版',
         guide: '桌面版快速开始',
       },
       mobile: {
         name: 'AegiNext 移动版',
-        description: '在手机或平板上用手势打轴。把 .aeginext 工程和关联素材带到设备上，就能继续改字幕和样式。',
+        description: '把工程和原片带到手机或平板上。双指放大时间线，拖一拖字幕边缘，就能接着调上一句。',
         platforms: 'iOS / iPadOS 26+ · Android 14+（ARM64）',
         download: '获取移动版',
         guide: '移动版快速开始',
@@ -499,8 +492,8 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
     },
   },
   ja: {
-    headline: 'モダンな字幕制作ツール',
-    introduction: 'マルチトラック編集、波形でのタイミング調整、字幕スタイルのカスタマイズ、キーフレームエフェクトに対応。デスクトップ版では ONNX のスナップをオフラインで使えます。ローカル MCP でアシスタントをつなぐと、編集中のプロジェクトでセリフの文字起こしや翻訳もできます。',
+    headline: ['次世代の', '字幕制作環境'],
+    introduction: 'セリフと訳文は別々のトラックに。波形を見て字幕を合わせ、オチのひと言を弾ませます。そのまま字幕付きの動画を書き出せます。',
     comparison: {
       label: 'ドラッグしてライトテーマとダークテーマを比較',
       light: 'ライト',
@@ -512,79 +505,72 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
     featuresTitle: 'タイミング調整から動画の書き出しまで',
     features: {
       timing: {
-        title: '字幕タイムラインのノンリニア編集',
-        description: '原文、訳文、ナレーションを別々のトラックに置き、字幕クリップをドラッグして移動やトリミングができます。波形とスペクトログラムを見ながら、別のクリップの端にスナップできます。',
+        title: '原文と訳文のタイミングをそろえる',
+        description: '二つのトラックが同じタイムラインに並びます。訳が少し早く出たら、その一行だけ右へずらして聞き直せます。',
       },
       styleDefinition: {
-        title: '字幕スタイルを作る',
-        description: '『被搭讪了』の中国語字幕は普段はクリーム色です。スタイルを複製して文字を金色に変えると、オチの「多分通報されてるよね」に使うスタイルができます。',
+        title: 'オチのひと言は金色で',
+        description: '普段の字幕はクリーム色。「多分通報されてるよね」のひと言だけ金色に。作ったスタイルは一行にも、トラック全体にも使えます。',
         highlights: [
-          { title: '画面に合わせて字幕を配置', description: 'Aegisub では ASS の配置や座標のタグで字幕の位置を決めます。ここでは Shift と Alt を押しながら九つのアンカーの一つを選ぶと、字幕がその位置に移ります。画面の幅と高さのどちらを基準に文字を拡大するかも調整できます。' },
-          { title: 'トラックごとにまとめて変更', description: '中国語トラックを右クリックしてスタイルを選び、「はい」を押すと、入力済みの中国語字幕もまとめて色が変わります。「トラックのスタイルを自動適用」をオンにすると、新しい字幕にも同じスタイルを使えます。日本語トラックは元の文字サイズと色のままです。' },
+          { title: '字幕を画面の上に置く', description: 'Shift と Alt を押しながら、9つのマスから字幕を置く位置を選びます。画面サイズを変えたとき、幅と高さのどちらに合わせて拡大するかも選べます。' },
+          { title: '次のセリフにも同じ書式を', description: 'トラックのスタイルを自動適用すると、後から足した字幕にも同じ文字サイズと色が使われます。' },
         ],
       },
       karaoke: {
-        title: 'カラオケ字幕',
-        description: '『夜更けの旋律』の「永い永い夜 超えてきたよ」で試します。「永い」を分けて一文字ずつ拍に合わせ、続けて歌うところは一つにつなげます。「夜」を伸ばして再生すると、歌声に合わせて色が移っていきます。',
+        title: '歌に合わせて、一文字ずつ色が変わる',
+        description: '続けて歌う言葉はひとまとめに。「夜」を長く伸ばすところでは、その文字のハイライトも伸ばして、歌声と色の動きをそろえます。',
         highlights: [
-          { title: '一文字ずつ拍に合わせる', description: '選んだ区間を、見た目の一文字ごとに等分します。結合文字や絵文字を一つに保ったまま、各区間の始点と終点を調整できます。' },
-          { title: '続けて歌う箇所をまとめる', description: '文字と時間が続き、同じハイライト方式の区間を結合できます。結合後も文字ごとにハイライトの見た目を設定できます。' },
+          { title: '一文字ずつ拍に合わせる', description: '「永い」を二つに分けて、「永」と「い」が光り始めるタイミングを別々に調整できます。' },
+          { title: 'アクセントは違う色で', description: 'ひと続きに歌うフレーズでも、一文字だけハイライトの色を変えられます。' },
         ],
       },
       styling: {
-        title: '字幕のキーフレームエフェクト',
-        description: '各字幕クリップにエフェクト行があります。プロパティを選び、映像プレビューを見ながらタイムラインで動きを調整できます。',
+        title: '強調したい言葉だけ動かす',
+        description: '文字を選んで拡大率のキーフレームを打つと、そのひと言が声に合わせて弾みます。どこまで大きくするか、いつ元に戻すかはタイムラインで調整できます。',
         highlights: [
-          { title: 'キーフレームと曲線を直接編集', description: 'クリップのエフェクト行を展開して、位置・拡大率・回転のキーフレームを調整できます。回転の X・Y・Z の曲線は個別に編集できます。' },
-          { title: '選んだ文字だけを動かす', description: '文字範囲を作ると、その部分の移動、拡大、回転を個別に設定できます。変形には元の文字配置が使われます。' },
-          { title: '映像に合わせてベクターマスクを動かす', description: '映像プレビューでマスクのノードやハンドルを操作し、キーフレームで形を変えて字幕の表示範囲を調整できます。' },
+          { title: '動きに緩急をつける', description: 'デモでは一行まるごと拡大しています。キーフレームを動かしてタイミングを決め、カーブで動きに緩急をつけます。' },
+          { title: '文字を少しずつ見せる', description: 'プレビュー上でマスクの制御点を動かし、キーフレームで形を変えると、文字が現れる範囲を調整できます。' },
         ],
       },
       dsl: {
-        title: '字幕エフェクト用 DSL',
-        description: '再利用できる字幕アニメーションを .aegifx で記述できます。エフェクトライブラリで下書きをプレビューし、タイムラインに適用した各インスタンスの設定を個別に調整できます。',
+        title: '作った動きを次のセリフにも',
+        description: '文字が弾む動きを .aegifx スクリプトにしておけば、次のオチにも使えます。どこまで大きくするか、どのくらい動かすかはセリフごとに決められます。',
         highlights: [
-          { title: '非破壊のインスタンス', description: '適用ごとに独立したインスタンスを作成します。調整やトリミング、無効化をしても、スクリプトのテンプレートと既存のキーフレームは引き続き編集できます。' },
-          { title: '宣言型', description: 'プロパティ、キーフレーム、時間区間で動きを記述します。コードやパラメーターを変えるとプレビューに反映されます。' },
-          { title: '順序付きのネイティブチャンネル', description: 'スクリプトと手動アニメーションを下から順に合成します。倍率の適用と絶対値での上書きは、並び順によって変わります。' },
-          { title: 'ネイティブの時間配分', description: '固定区間は指定した長さを使い、残りを可変区間の重みで振り分けます。余裕があれば、動きの速さを保ったままインスタンスを短くできます。' },
+          { title: '書きながら動きを確かめる', description: 'ライブラリでスクリプトや数値を変えると、その場のプレビューで弾み方を確かめられます。' },
+          { title: '重ねる順番を変える', description: 'スクリプトと手で打ったキーフレームの順番を入れ替え、重なったときの動きを試せます。' },
+          { title: '短いセリフなら、間も短く', description: '間の長さを可変にしておけば、セリフが短くなったときも、まず間を詰めて動きのリズムを保てます。' },
         ],
       },
       effectLibrary: {
-        title: 'エフェクトライブラリの受け渡し',
-        description: 'オチに使った金色のスタイルと「笑点弹入」のスクリプト。両方にチェックを入れれば、一つの .aegilibrary ファイルにまとめて相手に渡せます。',
+        title: '字幕の素材をまとめて渡す',
+        description: '今回使ったスタイル、エフェクト、フォントを一つのファイルにまとめて渡せます。次の回を担当する人も、読み込むだけで同じ素材を使えます。',
         highlights: [
-          { title: 'フォントも一緒に渡せる', description: 'Aegisub ではスタイル管理、フォント収集、Automation でそれぞれ素材を扱います。AegiNext ではフォントまで同じパッケージに入るので、受け取った人は読み込めばすぐにアプリで使えます。' },
-          { title: '同じ名前があっても選べる', description: '読み込む前に新規項目と名前が重なる項目を確認できます。新しいスクリプトだけ追加して手元のスタイルを残すことも、まとめて入れ替えることもできます。' },
+          { title: '同名のスタイルは選んで取り込む', description: '読み込む前に名前の重複を確認できます。届いたスタイルに入れ替えたり、手元のものを残して新しいエフェクトだけ取り込んだりできます。' },
         ],
       },
       livePreview: {
-        title: 'なめらかなリアルタイムプレビュー',
-        description: '「なんかもし Nano が」から「多分通報されてるよね」まで再生して、日本語と中国語の字幕が声に合っているか確認。聞き返したいところへは、再生ヘッドをドラッグして戻れます。',
-        highlights: [
-          { title: '二つのトラックを同じ画面で確認', description: 'Aegisub でも ASS 字幕をプレビューできます。AegiNext は原文と訳文を別々のトラックで編集できるので、位置やキーフレームを動かした後も、二つの字幕の重なりがその場で分かります。' },
-          { title: '動かすときは軽く、止めたら鮮明に', description: '再生ヘッドのドラッグ中は一時的に解像度を下げ、離すと選んだ画質に戻ります。対応環境では映像をハードウェアでデコードし、GPU で字幕と合成します。' },
-        ],
+        title: '映像も字幕もついてくる',
+        description: 'タイムラインをすばやくドラッグしても、その位置の映像と字幕がすぐに見えます。一行を細かく直すときは拡大、全体を見るときは縮小。前後のスクロールも滑らかです。',
       },
       videoExport: {
-        title: 'ハードウェアで字幕を焼き込む',
-        description: '字幕が仕上がったら「字幕を焼き込む」を選びます。対応機器なら GPU でエンコードでき、試写用に急いで書き出したいときは速度を「超高速」にできます。',
+        title: '字幕をつけて、そのまま書き出す',
+        description: '字幕を焼き込めば、文字の色も動きも映像に残ります。見る人が表示を切り替えられるように、字幕を独立したトラックとして動画に入れることもできます。',
         highlights: [
-          { title: '編集画面から動画を書き出す', description: 'Aegisub で作った字幕は通常、外部のエンコーダーで焼き込みます。AegiNext では形式とビットレートを選んでそのまま書き出せます。切り替え可能な字幕を内蔵するだけなら、映像も音声も再エンコードせずに済みます。' },
-          { title: 'エンコードをハードウェアに任せる', description: 'H.264 や HEVC には、対応する Mac なら VideoToolbox、Windows なら NVENC、QSV、AMF が使えます。VideoToolbox のハードウェアデコード時は、今のフレームに字幕を重ねながら次のフレームを先読みします。' },
+          { title: 'まずは試写用に一本', description: '対応機器ならハードウェアエンコードを有効にして、速度を「超高速」に設定できます。' },
+          { title: '元の画質を保つ', description: '字幕を別トラックとして加えるときは、元の映像と音声がそのままコピーされます。' },
         ],
       },
       mcp: {
-        title: 'デスクトップ版のローカル MCP',
-        description: '接続したアシスタントは、開いているプロジェクトで文字起こしや翻訳を行えます。結果を字幕トラックに入れ、プレビュー画像で配置を確認できます。',
+        title: '文字起こしはAIに',
+        description: 'デスクトップ版に MCP でAIをつなぐと、セリフの文字起こしと翻訳を字幕トラックに書き込めます。元の映像を再生しながら、一行ずつ確認できます。',
         highlights: [
-          { title: 'ローカルクライアントをワンクリックで設定', description: '「設定 → MCP」でサポートを有効にし、クライアントを検出します。ChatGPT / Codex、Claude Code、DeepSeek Harness、Google Antigravity、WorkBuddy の対象行で「登録」を選ぶと接続設定が書き込まれます。その後、クライアント側で MCP を再読み込みします。' },
-          { title: '字幕制作の Skill をワンクリックで追加', description: '同じ行の「Skill をインストール」から同梱の aeginext-mcp を追加します。新しいセッションでアシスタントにこの Skill を使うよう指示できます。' },
+          { title: 'いつものAIをつなぐ', description: '「設定 → MCP」でクライアントを登録し、同じ画面から字幕制作用のスキルを追加できます。' },
+          { title: '聞き取りにくい箇所に印を', description: '聞き取れなかったセリフを赤くしておくよう頼めば、その箇所から聞き直せます。' },
         ],
       },
       onnx: {
-        title: 'ONNX によるスマートスナップ',
-        description: 'Koumori は端末上で 10 ミリ秒間隔の音響特徴量を抽出し、話し始めと話し終わりの位置を予測します。字幕の端を対応する予測位置に近づけると、そこにスナップします。',
+        title: '声の始まりと終わりに合わせる',
+        description: 'Koumori がパソコン上で音声を解析し、話し始めと話し終わりの候補に印をつけます。字幕の端を印に近づけると、その位置にスナップします。',
       },
     },
     demoControls: { replay: '最初から再生' },
@@ -718,7 +704,7 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
       timeline: 'タイムライン',
       lowest: '低画質 · 320p',
       standard: '標準 · 720p',
-      description: '『被搭讪了』の日本語と中国語の字幕をタイムラインに合わせて再生します。一つ前のセリフに戻して一時停止し、画質メニューから 1080p に切り替えます。',
+      description: 'タイムラインをドラッグすると、『被搭讪了』の映像と日中の字幕がその位置に合わせて切り替わります。',
     },
     videoExportDemo: {
       title: 'エンコード',
@@ -758,14 +744,14 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
     editions: {
       desktop: {
         name: 'AegiNext デスクトップ版',
-        description: '作業に合わせてパネルやショートカットを設定。字幕ファイルの書き出し、動画への焼き込み、表示を切り替えられる字幕の格納ができます。',
+        description: 'プレビュー、波形、タイムラインを使いやすい位置に。原文と訳文をそろえ、動きを細かく整えて、そのまま動画を書き出せます。',
         platforms: 'Windows · macOS',
         download: 'デスクトップ版をダウンロード',
         guide: 'デスクトップ版の使い方',
       },
       mobile: {
         name: 'AegiNext モバイル版',
-        description: 'スマホやタブレットで、タッチ操作で字幕のタイミングを調整できます。.aeginext プロジェクトと素材を移して、パソコンでの作業の続きを編集できます。',
+        description: 'プロジェクトと元の動画をスマホやタブレットに移して、編集の続きを。タイムラインを2本指で広げれば、字幕の端を指先で細かく調整できます。',
         platforms: 'iOS / iPadOS 26 以降 · Android 14 以降（ARM64）',
         download: 'モバイル版を入手',
         guide: 'モバイル版の使い方',
@@ -773,8 +759,8 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
     },
   },
   en: {
-    headline: 'A modern subtitle workbench',
-    introduction: 'Multitrack editing, waveform timing, custom subtitle styles, and keyframe effects. The desktop app offers offline ONNX smart snapping and a local MCP server that lets assistants transcribe and translate dialogue in your project.',
+    headline: ['Next-gen subtitle workbench'],
+    introduction: 'One track for the dialogue, one for the translation. Use the waveform to time each line. Give the punchline a little bounce, then export your video with the subtitles in place.',
     comparison: {
       label: 'Drag to compare light and dark themes',
       light: 'Light',
@@ -786,79 +772,72 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
     featuresTitle: 'From timing to delivery',
     features: {
       timing: {
-        title: 'Nonlinear subtitle timeline editing',
-        description: 'Put the original text, translation, and narration on separate tracks. Drag subtitle clips to move or trim them, using the waveform and spectrogram to line them up and snap to other clip edges.',
+        title: 'Keep both languages in sync',
+        description: 'The dialogue and translation sit on separate tracks on the same timeline. If a translation comes in early, nudge that line to the right and play it back.',
       },
       styleDefinition: {
-        title: 'Define subtitle styles',
-        description: 'In 被搭讪了, the Chinese dialogue is cream. Duplicate that style and change the text to gold to make the punchline stand out.',
+        title: 'Give the punchline its own color',
+        description: 'Most of the dialogue in this clip is cream. Switch to gold for the punchline. A style can go on a single line or a whole track.',
         highlights: [
-          { title: 'Place subtitles in the frame', description: 'Aegisub uses ASS alignment and positioning tags. Here, Shift-Alt-click a point on the nine-point grid to move the subtitle there. Set a reference resolution and choose how much the text scales with the frame’s width or height.' },
-          { title: 'Change a whole track at once', description: 'Right-click the Chinese track, choose a style and click Yes to recolor its existing lines. Turn on automatic track styles to use it for new lines too. The Japanese track keeps its own size and color.' },
+          { title: 'Place a line at the top of the frame', description: 'Hold Shift and Alt and click a spot on the nine-point grid. If the frame size changes, choose whether the text scales with its width or height.' },
+          { title: 'Carry the style into the next line', description: 'Turn on automatic track styles so new lines use the same size and color.' },
         ],
       },
       karaoke: {
-        title: 'Karaoke lyrics',
-        description: 'Try the line “永い永い夜 超えてきたよ” from 夜更けの旋律. Split “永い” to time each character to the beat, or join it for a continuous phrase. Drag out “夜” to match the held note, then play back the line to see the color sweep.',
+        title: 'Light up each word as it’s sung',
+        description: 'Keep words that run together in one phrase. When the singer holds 夜 (“night”), stretch its highlight to match the note.',
         highlights: [
-          { title: 'Time each character to the beat', description: 'Split the selected group into equal durations. Characters with combining marks and emoji stay whole, and each new group gets its own start and end.' },
-          { title: 'Keep a continuous phrase together', description: 'Merge adjoining text with matching highlight modes when their timings meet. Each character can still have its own highlight appearance.' },
+          { title: 'Give each character its own cue', description: 'Split 永い into 永 and い to set the moment each character lights up.' },
+          { title: 'Accent a word with color', description: 'Even within a phrase that shares one timing, a single character can light up in a different color.' },
         ],
       },
       styling: {
-        title: 'Subtitle keyframe effects',
-        description: 'Each subtitle clip has its own effect rows. Select a property to edit its animation on the timeline while checking the video preview.',
+        title: 'Make a word bounce',
+        description: 'Add scale keyframes to the words you want to emphasize so they bounce as they’re spoken. On the timeline, set how big they get and when they settle back.',
         highlights: [
-          { title: 'Edit keyframes and curves directly', description: 'Expand a clip’s effect row to edit position, scale, and rotation keyframes. Shape the X, Y, and Z rotation curves independently.' },
-          { title: 'Animate selected words in place', description: 'Create a text range to move, scale, or rotate a few words independently, using their positions and spacing in the existing layout.' },
-          { title: 'Animate vector masks with the picture', description: 'Drag mask nodes and handles in the video preview. Add keyframes to reshape the mask and control where the subtitle is visible as the picture changes.' },
+          { title: 'Set the pace', description: 'The demo scales the whole line. Drag a keyframe to change the timing or shape the curve to ease into a movement.' },
+          { title: 'Reveal the text a little at a time', description: 'Drag the points of a mask in the preview, then keyframe its shape to control which part of the subtitle shows first.' },
         ],
       },
       dsl: {
-        title: 'Effect scripting DSL',
-        description: 'Write reusable subtitle animations in .aegifx. Adjust parameters and preview the draft in the Effect Library, then tune each applied effect independently on the timeline.',
+        title: 'Use that pop-in again',
+        description: 'Write a .aegifx script for the pop-in. Reuse it on the next punchline and adjust the scale and timing to fit the delivery.',
         highlights: [
-          { title: 'Non-destructive instances', description: 'Each application creates an independent instance. Tweak, trim, or disable it while keeping the template and native keyframes editable.' },
-          { title: 'Declarative scripts', description: 'Describe properties, keyframes, and segments. The preview updates when the source or parameters change.' },
-          { title: 'Native ordered channel stack', description: 'Scripts and manual animation share a bottom-to-top stack. Reordering determines whether a factor is applied or an absolute value takes precedence.' },
-          { title: 'Native flexible timing', description: 'Fixed segments retain their duration when there is room. Flexible segments share the time left by weight, preserving the motion when the available hold gets shorter.' },
+          { title: 'Watch it as you write', description: 'Change the script or its settings in the library to see the bounce in the preview.' },
+          { title: 'Try a different order', description: 'Swap the script and your hand-set keyframes on the timeline to see how the two motions combine.' },
+          { title: 'Leave room for a shorter line', description: 'Give the hold a flexible duration. It can shorten first, so the pop-in keeps its rhythm.' },
         ],
       },
       effectLibrary: {
-        title: 'Import and export your effect library',
-        description: 'To share the gold punchline and its pop-in effect from 被搭讪了, tick the style and script. They travel together in one .aegilibrary file.',
+        title: 'Share styles, fonts, and effects',
+        description: 'Bundle this episode’s styles and effects with the fonts they use. Your teammate can import one file and start work on the next episode.',
         highlights: [
-          { title: 'Pack the fonts too', description: 'In Aegisub you gather these assets through Styles Manager, Fonts Collector and Automation. AegiNext can bundle the fonts with the style and script, so your teammate can use them as soon as they import the package.' },
-          { title: 'Choose what to replace', description: 'Check the import preview for names you already have. You can take the new script and keep your own style, or replace it with the version in the package.' },
+          { title: 'Choose what to bring in', description: 'The import preview flags matching names. Use your teammate’s version or keep your own style and take just the new effect.' },
         ],
       },
       livePreview: {
-        title: 'Smooth real-time preview',
-        description: 'Play the exchange in 被搭讪了 and listen for the punchline. You can see whether the Chinese and Japanese lines land on the same beat, then drag the playhead back to hear it again.',
-        highlights: [
-          { title: 'Watch both tracks together', description: 'Aegisub gives you a live ASS preview. Here you can edit the original and translation on separate tracks and see both in the same frame. Move a line or adjust a keyframe to see where the subtitles overlap.' },
-          { title: 'Scrub quickly, then check the detail', description: 'Preview resolution drops while you drag the playhead and returns to your chosen setting when you let go. On supported hardware, the editor can decode video in hardware and composite the subtitles on the GPU.' },
-        ],
+        title: 'Video and subtitles keep up',
+        description: 'Drag quickly through the timeline and the picture and subtitles move together. Zoom in to fine-tune a line, then zoom out and scroll smoothly through the scene.',
       },
       videoExport: {
-        title: 'Hardware-accelerated encoding',
-        description: 'When the timing looks right, choose Burn in subtitles. On supported hardware, turn on GPU encoding and pick Superfast for a quick review copy.',
+        title: 'Export the subtitled video',
+        description: 'Burn in the subtitles to keep their colors and animation in the picture. To let viewers turn subtitles on or off, include them as a separate track.',
         highlights: [
-          { title: 'Finish the video in the editor', description: 'Subtitles made in Aegisub usually go to an external encoder for burn-in. Here you can choose the format and bitrate and start the encode. For switchable subtitles, you can copy the original video and audio straight into the output.' },
-          { title: 'Put the hardware encoder to work', description: 'For H.264 and HEVC, compatible devices can use VideoToolbox on Mac or NVENC, QSV or AMF on Windows. With VideoToolbox hardware decoding, the next frame can be read while subtitles are drawn on the current one.' },
+          { title: 'Make a review copy', description: 'On supported devices, turn on hardware encoding and choose the Superfast preset.' },
+          { title: 'Keep the original picture quality', description: 'When you add a separate subtitle track, the original video and audio are copied straight into the output.' },
         ],
       },
       mcp: {
-        title: 'Local MCP on desktop',
-        description: 'Connect an assistant to transcribe or translate dialogue in an open project, put the result on a subtitle track, and capture preview frames to check the layout.',
+        title: 'Let AI transcribe the scene',
+        description: 'Connect your AI tool to the desktop app through MCP. It can transcribe the dialogue, translate it, and put both on your subtitle tracks. Play the original clip to check each line.',
         highlights: [
-          { title: 'Register a local harness in one click', description: 'Enable MCP and detect clients in Settings → MCP. Click Register on the row for ChatGPT / Codex, Claude Code, DeepSeek Harness, Google Antigravity, or WorkBuddy to write the connection settings. Then reload MCP in the client.' },
-          { title: 'Install the subtitle Skill in one click', description: 'Click Install Skill on the same row to install the bundled aeginext-mcp. Start a new client session and ask the assistant to use it.' },
+          { title: 'Connect your usual AI tool', description: 'Register a client in Settings → MCP and add the bundled subtitling skill from the same screen.' },
+          { title: 'Listen to the uncertain lines first', description: 'Ask the AI to mark hard-to-hear dialogue in red so you can review those lines first.' },
         ],
       },
       onnx: {
-        title: 'ONNX smart snapping',
-        description: 'Koumori extracts audio features locally in 10 ms steps to predict where speech starts and ends. Drag a subtitle edge near the matching point to snap it into place.',
+        title: 'Catch the start and end of a line',
+        description: 'Koumori analyzes the audio on your computer and marks where speech is likely to start or stop. Drag a subtitle edge near a mark and it snaps into place.',
       },
     },
     demoControls: { replay: 'Play from the beginning' },
@@ -992,7 +971,7 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
       timeline: 'Timeline',
       lowest: 'Low · 320p',
       standard: 'Standard · 720p',
-      description: 'Play the Chinese and Japanese tracks from 被搭讪了 alongside the timeline. Drag back to the previous line, pause and choose 1080p from the preview quality menu.',
+      description: 'As the playhead moves along the timeline, the preview shows the matching video frame and its Chinese and Japanese subtitles.',
     },
     videoExportDemo: {
       title: 'Encode',
@@ -1032,14 +1011,14 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
     editions: {
       desktop: {
         name: 'AegiNext Desktop',
-        description: 'Arrange the panels and set shortcuts the way you like. Save a subtitle file or export video with burned-in or switchable subtitles.',
+        description: 'Arrange the preview, waveform, and timeline the way you like. Time both languages, fine-tune the animation, and export the subtitled video.',
         platforms: 'Windows · macOS',
         download: 'Download for desktop',
         guide: 'Desktop quick start',
       },
       mobile: {
         name: 'AegiNext Mobile',
-        description: 'Time subtitles by touch on a phone or tablet. Bring an .aeginext project and its media along to pick up where you left off.',
+        description: 'Bring the project and source video to your phone or tablet. Pinch to zoom in on the timeline, then drag a subtitle edge to pick up where you left off.',
         platforms: 'iOS / iPadOS 26+ · Android 14+ (ARM64)',
         download: 'Get the mobile app',
         guide: 'Mobile quick start',

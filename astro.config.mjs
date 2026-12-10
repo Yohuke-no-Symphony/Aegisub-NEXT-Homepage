@@ -1,10 +1,11 @@
+import { copyFile } from 'node:fs/promises'
 import starlight from '@astrojs/starlight'
 import { defineConfig } from 'astro/config'
+import { locales } from './src/lib/site.ts'
 
 export default defineConfig({
-  site: 'https://yohuke-no-symphony.github.io',
-  base: '/Aegisub-NEXT-Homepage',
-  trailingSlash: 'always',
+  site: 'https://aeginext.yosymph.com',
+  trailingSlash: 'ignore',
   devToolbar: { enabled: false },
   integrations: [
     starlight({
@@ -39,5 +40,16 @@ export default defineConfig({
         },
       ],
     }),
+    {
+      name: 'language-home-urls',
+      hooks: {
+        'astro:build:done': async ({ dir }) => {
+          // GitHub Pages serves /ja from ja.html and /ja/ from ja/index.html.
+          await Promise.all(locales.map((locale) =>
+            copyFile(new URL(`${locale}/index.html`, dir), new URL(`${locale}.html`, dir))
+          ))
+        },
+      },
+    },
   ],
 })

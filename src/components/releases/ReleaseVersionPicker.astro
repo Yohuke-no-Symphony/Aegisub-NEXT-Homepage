@@ -1,0 +1,134 @@
+---
+import type { Locale } from "../../lib/site";
+import { releaseCopy, releaseDate } from "../../lib/releases/copy";
+import type { ProductRelease } from "../../lib/releases/model";
+
+interface Props {
+  locale: Locale;
+  entries: { id: string; release: ProductRelease }[];
+}
+
+const { locale, entries } = Astro.props;
+const label = releaseCopy[locale].jumpToVersion;
+---
+
+<details class="version-picker">
+  <summary>
+    {label}
+    <span class="small-chevron" aria-hidden="true"></span>
+  </summary>
+  <nav aria-label={label}>
+    <ul>
+      {entries.map(({ id, release }) => (
+        <li>
+          <a href={`#${id}`}>
+            <span>{release.version}</span>
+            <time datetime={release.publishedAt}>{releaseDate(locale, release.publishedAt)}</time>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+</details>
+
+<script>
+  for (const picker of document.querySelectorAll<HTMLDetailsElement>(".version-picker")) {
+    picker.addEventListener("click", (event) => {
+      if (event.target instanceof Element && event.target.closest("a")) picker.open = false;
+    });
+
+    document.addEventListener("pointerdown", (event) => {
+      if (picker.open && event.target instanceof Node && !picker.contains(event.target)) picker.open = false;
+    });
+
+    picker.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && picker.open) {
+        picker.open = false;
+        picker.querySelector("summary")?.focus();
+      }
+    });
+  }
+</script>
+
+<style>
+  .version-picker {
+    position: sticky;
+    inset-block-end: max(1rem, env(safe-area-inset-bottom));
+    z-index: 5;
+    width: fit-content;
+    margin-inline-start: auto;
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border-radius: 2rem;
+    background: var(--accent);
+    color: var(--accent-text);
+    box-shadow: 0 3px 12px #0002;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .small-chevron {
+    margin-block-start: 3px;
+    transform: rotate(225deg);
+  }
+
+  [open] .small-chevron {
+    margin-block-start: -3px;
+    transform: rotate(45deg);
+  }
+
+  nav {
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-end: calc(100% + 0.5rem);
+    width: min(21rem, calc(100vw - 2 * var(--site-gutter)));
+    max-height: min(22rem, 50dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.35rem;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    background: var(--surface);
+    box-shadow: 0 8px 26px #0002;
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  a {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.15rem 0.8rem;
+    padding: 0.55rem 0.7rem;
+    border-radius: 0.4rem;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  a:hover,
+  a:focus-visible {
+    background: var(--surface-raised);
+  }
+
+  time {
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+</style>
