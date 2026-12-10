@@ -1,7 +1,5 @@
 # AegiNext 官网
 
-AegiNext 桌面版和 AegiNext Mobile 共用一个产品首页，下载和版本历史页可切换平台。站点支持简体中文、日本語和 English。
-
 ## 本地预览
 
 使用 Node.js 24，运行以下命令。打开终端中显示的站点地址，站点使用 `/Aegisub-NEXT-Homepage/` 子路径。
@@ -30,15 +28,3 @@ description: 在时间线上拖动字幕片段的边缘，核对调整后的画�
 ```
 
 用相对路径引用图片，附上能说明操作的替代文本。译文沿用原稿的文件名和产品目录。其他语言的读者可以从语言菜单进入原文，默认语言的文章还会在缺译时显示原文提示。成员可在 GitHub 网页或本地提交 Markdown 和图片，开 PR 审阅。新增教程会进入对应产品的侧栏。
-
-## 下载与更新记录
-
-- 桌面版的正式版和 Beta 由发布标签决定。网页按版本和平台使用 GitHub Releases 上已上传的安装包链接。
-- Android APK 来自移动版 GitHub Releases。取得公开的 App Store 或 TestFlight 地址后，可在 `src/lib/releases/apple.ts` 设置 `appleDownload`。
-- 更新记录默认显示 GitHub Release 原文。译文可随 PR 放入 `src/content/release-notes/<产品>/<完整标签>/<语言>.md`，例如 `src/content/release-notes/desktop/rel/beta/1.0.0.4/ja.md`。文件正文直接使用 Markdown。
-- 首屏的桌面截图来自 Debug 工作台中的《被搭讪了》工程。更新图片时，用同一播放位置和工作台布局分别拍摄深浅主题，并在 `src/lib/hero-media.ts` 配置路径和相同的尺寸。功能区的 HTML 演示位于 `src/components/marketing/`，配套的三语文案位于 `src/lib/marketing-copy.ts`。
-- iPhone 竖屏和 iPad 横屏的工作台截图存放在 `public/media/`。在 `src/lib/mobile-media.ts` 为每台设备配置尺寸相同的浅色和深色 WebP，首页会随网页主题切换。移动版演示也在这里配置。教程的图像使用对应手势和操作的实机画面。
-
-## GitHub Pages
-
-首次上线时在 GitHub 仓库 **Settings → Pages** 把 **Source** 设为 **GitHub Actions**。工作流会在 `main` 更新、每小时定时触发和手动运行时获取 Releases、构建及发布。PR 会做类型检查、测试和预构建。抓取失败时停止此次部署，已有页面继续提供服务。[GitHub Pages 配置指南](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
