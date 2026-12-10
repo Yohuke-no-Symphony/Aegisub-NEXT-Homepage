@@ -1,0 +1,319 @@
+---
+import { dialogueClips, dialogueStyles, referenceCanvas } from '../../lib/bilingual-demo';
+import type { DemoControlsCopy, LivePreviewDemoCopy } from '../../lib/marketing-copy';
+import { demoTimecode } from '../../lib/demo-timeline';
+import DemoCombo from './DemoCombo.astro';
+import DemoFootage from './DemoFootage.astro';
+import DesktopSubtitleTimeline from './DesktopSubtitleTimeline.astro';
+import FeatureDemo from './FeatureDemo.astro';
+
+interface Props {
+  copy: LivePreviewDemoCopy;
+  controls: DemoControlsCopy;
+}
+
+const { copy, controls } = Astro.props;
+const start = 24;
+const end = 34;
+const inspectionTime = 31.65;
+const inspectionClip = dialogueClips.findIndex((clip) => clip.start <= inspectionTime && inspectionTime < clip.end);
+const languages = ['zh', 'ja'] as const;
+const qualities = [copy.lowest, copy.smooth, copy.standard, copy.high];
+---
+
+<FeatureDemo title={copy.title} {controls} description={copy.description}>
+  <div
+    class="desktop-demo live-preview-demo"
+    data-live-preview
+    data-preview-phase="inspect"
+    data-preview-window-start={start}
+    data-preview-window-end={end}
+    data-preview-inspection-time={inspectionTime}
+    style={{
+      '--timeline-playhead': (inspectionTime - start) / (end - start) * 100 + '%',
+      '--preview-transport-position': inspectionTime / end * 100 + '%',
+    }}
+    aria-hidden="true"
+  >
+    <div class="live-preview-canvas">
+      <DemoFootage />
+      <div class="live-preview-options">
+        <div class="live-preview-quality">
+          <DemoCombo name="quality" options={qualities} selected={3} />
+        </div>
+        <span class="desktop-demo-field live-preview-mode">SDR</span>
+      </div>
+      {dialogueClips.map((clip, index) => (
+        <div class="live-preview-captions" data-preview-caption={index} hidden={index !== inspectionClip}>
+          {languages.map((language) => {
+            const appearance = dialogueStyles[language === 'zh' ? clip.zhStyle : clip.jaStyle];
+            return (
+              <span
+                class="live-preview-caption"
+                lang={language === 'zh' ? 'zh-CN' : 'ja'}
+                style={{
+                  '--caption-family': `"${appearance.fontFamily}"`,
+                  '--caption-size': appearance.fontSize / referenceCanvas.width * 100 + 'cqw',
+                  '--caption-stroke-width': 2 * appearance.strokeWidth / referenceCanvas.width * 100 + 'cqw',
+                  '--caption-line-height': appearance.lineHeight,
+                  '--caption-weight': appearance.bold ? 700 : 400,
+                  '--caption-fill': appearance.fill,
+                  '--caption-stroke': appearance.stroke,
+                }}
+              >{clip[language]}</span>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+
+    <div class="live-preview-transport">
+      <div class="live-preview-toolbar">
+        <span class="live-preview-frame-step live-preview-frame-step--back"></span>
+        <span class="live-preview-play-target" data-pointer-target="playback">
+          <span class="live-preview-play"></span>
+        </span>
+        <span class="live-preview-frame-step"></span>
+      </div>
+      <div class="live-preview-scrubber">
+        <span data-preview-time>{demoTimecode(inspectionTime)}.{String(Math.round(inspectionTime * 1000) % 1000).padStart(3, '0')}</span>
+        <span class="live-preview-rail"></span>
+        <span data-preview-remaining>−{demoTimecode(end - inspectionTime)}</span>
+      </div>
+    </div>
+
+    <DesktopSubtitleTimeline title={copy.timeline} {start} {end} clips={dialogueClips} selectedClip={1} seekTarget />
+  </div>
+</FeatureDemo>
+
+<script>
+  import { dialogueClips } from '../../lib/bilingual-demo';
+  import { bindDemoFootage } from '../../lib/demo-footage';
+  import { bindDemoCombo, createDemoPointer } from '../../lib/demo-interactions';
+  import { demoProgress, interpolate, mountDemo } from '../../lib/demo-playback';
+  import { demoTimecode } from '../../lib/demo-timeline';
+
+  const playbackStart = 1_020;
+  const playbackEnd = 5_250;
+  const scrubStart = 6_200;
+  const scrubEnd = 7_750;
+  const menuOpen = 8_600;
+  const qualitySelected = 9_490;
+  const pointerCues = [
+    { start: 250, end: 1_500, target: 'playback', press: 850, release: playbackStart },
+    { start: 4_750, end: 5_520, target: 'playback', press: 5_100, release: playbackEnd },
+    { start: 5_520, end: 7_950, target: 'playhead', press: scrubStart, release: scrubEnd },
+    { start: 7_950, end: 8_860, target: 'quality', press: 8_450, release: menuOpen },
+    { start: 8_860, end: qualitySelected, target: 'quality-3', press: 9_340, release: qualitySelected },
+  ];
+
+  for (const demo of document.querySelectorAll<HTMLElement>('[data-live-preview]')) {
+    const timestamp = demo.querySelector<HTMLElement>('[data-preview-time]');
+    const remaining = demo.querySelector<HTMLElement>('[data-preview-remaining]');
+    const seekTarget = demo.querySelector<HTMLElement>('[data-pointer-target="playhead"]');
+    if (!timestamp || !remaining || !seekTarget) continue;
+
+    const previewStart = Number(demo.dataset.previewWindowStart);
+    const previewEnd = Number(demo.dataset.previewWindowEnd);
+    const inspectionTime = Number(demo.dataset.previewInspectionTime);
+    const captions = [...demo.querySelectorAll<HTMLElement>('[data-preview-caption]')];
+    const footage = bindDemoFootage(demo);
+    const qualityCombo = bindDemoCombo(demo, 'quality');
+    const point = createDemoPointer(demo);
+    let activeClip = captions.findIndex((caption) => !caption.hidden);
+
+    mountDemo(demo, 11_650, (elapsed) => {
+      const played = demoProgress(elapsed, playbackStart, playbackEnd);
+      const scrubbed = demoProgress(elapsed, scrubStart, scrubEnd);
+      const scrubPosition = scrubbed * scrubbed * (3 - 2 * scrubbed);
+      const playbackTime = previewStart + played * (playbackEnd - playbackStart) / 1000;
+      const time = interpolate(playbackTime, inspectionTime, scrubPosition);
+      const phase = elapsed >= qualitySelected ? 'inspect'
+        : elapsed >= menuOpen ? 'quality'
+        : elapsed >= scrubStart && elapsed < scrubEnd ? 'scrub'
+        : elapsed >= playbackStart && elapsed < playbackEnd ? 'playing'
+        : 'paused';
+
+      if (demo.dataset.previewPhase !== phase) demo.dataset.previewPhase = phase;
+      footage.sync(time, phase === 'playing');
+      demo.style.setProperty('--timeline-playhead', demoProgress(time, previewStart, previewEnd) * 100 + '%');
+      demo.style.setProperty('--preview-transport-position', time / previewEnd * 100 + '%');
+
+      const clip = dialogueClips.findIndex(({ start, end }) => time >= start && time < end);
+      if (clip !== activeClip) {
+        captions.forEach((caption, index) => { caption.hidden = index !== clip; });
+        activeClip = clip;
+      }
+
+      const milliseconds = Math.round(time * 1000);
+      const clock = demoTimecode(milliseconds / 1000) + '.' + String(milliseconds % 1000).padStart(3, '0');
+      const remainingTime = '−' + demoTimecode(previewEnd - time);
+      if (timestamp.textContent !== clock) timestamp.textContent = clock;
+      if (remaining.textContent !== remainingTime) remaining.textContent = remainingTime;
+
+      qualityCombo(phase === 'inspect' ? 3 : 1, phase === 'quality', elapsed >= 8_860 ? 3 : 1);
+      seekTarget.toggleAttribute('data-pointer-track', phase === 'scrub');
+      const cue = pointerCues.find(({ start, end }) => elapsed >= start && elapsed < end);
+      point(cue?.target ?? null, cue !== undefined && elapsed >= cue.press && elapsed < cue.release);
+    }, footage.pause);
+  }
+</script>
+
+<style>
+  .live-preview-canvas {
+    position: relative;
+    display: grid;
+    align-items: end;
+    justify-items: center;
+    aspect-ratio: 16 / 9;
+    container-type: inline-size;
+    overflow: hidden;
+    padding: 0.75rem;
+    background: #080a0e;
+  }
+
+  .live-preview-options {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: 0.45rem;
+    inset-inline-end: 0.45rem;
+    display: flex;
+    align-items: start;
+    gap: 0.3rem;
+    font-size: 0.68rem;
+  }
+
+  .live-preview-quality {
+    position: relative;
+    min-inline-size: 7.7rem;
+  }
+
+  .live-preview-mode {
+    color: var(--desktop-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .live-preview-captions {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    justify-items: center;
+    max-inline-size: 100%;
+  }
+
+  .live-preview-captions[hidden] {
+    display: none;
+  }
+
+  .live-preview-caption {
+    color: var(--caption-fill);
+    font-family: var(--caption-family), var(--site-font);
+    font-size: max(0.65rem, var(--caption-size));
+    font-weight: var(--caption-weight);
+    line-height: var(--caption-line-height);
+    text-align: center;
+    paint-order: stroke fill;
+    -webkit-text-stroke: var(--caption-stroke-width) var(--caption-stroke);
+  }
+
+  .live-preview-transport {
+    display: grid;
+    gap: 0.42rem;
+    margin: 0.32rem;
+    padding: 0.42rem 0.55rem;
+    border: 1px solid var(--desktop-grid);
+    border-radius: 0.5rem;
+    background: var(--desktop-surface);
+  }
+
+  .live-preview-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    min-block-size: 0.8rem;
+  }
+
+  .live-preview-play-target {
+    display: grid;
+    place-items: center;
+    inline-size: 1.15rem;
+    block-size: 1rem;
+  }
+
+  .live-preview-play {
+    inline-size: 0;
+    block-size: 0;
+    border: solid transparent;
+    border-width: 0.35rem 0 0.35rem 0.55rem;
+    border-inline-start-color: currentColor;
+  }
+
+  [data-preview-phase='playing'] .live-preview-play {
+    inline-size: 0.55rem;
+    block-size: 0.65rem;
+    border: solid currentColor;
+    border-width: 0 0.15rem;
+  }
+
+  .live-preview-frame-step {
+    display: flex;
+    align-items: center;
+    gap: 0.08rem;
+    color: var(--desktop-muted);
+  }
+
+  .live-preview-frame-step::before {
+    border: solid transparent;
+    border-width: 0.22rem 0 0.22rem 0.36rem;
+    border-inline-start-color: currentColor;
+    content: '';
+  }
+
+  .live-preview-frame-step::after {
+    inline-size: 0.09rem;
+    block-size: 0.44rem;
+    background: currentColor;
+    content: '';
+  }
+
+  .live-preview-frame-step--back {
+    transform: scaleX(-1);
+  }
+
+  .live-preview-scrubber {
+    display: grid;
+    grid-template-columns: 9ch minmax(0, 1fr) 6.5ch;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.65rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .live-preview-scrubber > span:last-child {
+    text-align: end;
+  }
+
+  .live-preview-rail {
+    position: relative;
+    block-size: 0.19rem;
+    border-radius: 1rem;
+    background: linear-gradient(
+      to right,
+      var(--desktop-selection) var(--preview-transport-position),
+      var(--desktop-grid) var(--preview-transport-position)
+    );
+  }
+
+  .live-preview-rail::after {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: var(--preview-transport-position);
+    inline-size: 0.22rem;
+    block-size: 0.65rem;
+    border-radius: 0.15rem;
+    background: var(--desktop-selection);
+    transform: translate(-50%, -50%);
+    content: '';
+  }
+</style>

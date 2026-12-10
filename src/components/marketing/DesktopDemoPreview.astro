@@ -1,54 +1,69 @@
 ---
-import { withBase } from '../../lib/site';
+import DemoFootage from './DemoFootage.astro';
 
 interface Props {
   caption: string;
   mode: 'video' | 'canvas';
+  poster?: string;
 }
 
-const { caption, mode } = Astro.props;
-const image = withBase('/media/desktop-dark.webp');
+const { caption, mode, poster } = Astro.props;
 ---
 
-<div class:list={['desktop-preview', `desktop-preview--${mode}`]} style={mode === 'video' ? { '--desktop-preview-image': `url('${image}')` } : undefined}>
-  <span class="desktop-preview-caption">{caption}</span>
+<div class:list={['desktop-preview', `desktop-preview--${mode}`]}>
+  <div class="desktop-preview-stage">
+    {mode === 'video' && <DemoFootage {poster} />}
+    <span class="desktop-preview-caption">{caption}</span>
+  </div>
 </div>
 
 <style>
   .desktop-preview {
     display: grid;
-    align-items: end;
-    justify-items: center;
+    place-items: center;
     min-inline-size: 0;
     min-block-size: 0;
     overflow: hidden;
-    padding: 0.85rem 0.65rem;
-    background: #11151e;
     color: var(--caption-fill, #f5f6fa);
   }
 
   .desktop-preview--video {
-    background:
-      linear-gradient(to bottom, transparent 55%, rgb(12 13 29 / 68%)),
-      var(--desktop-preview-image) 13.45% 17.14% / 508.24% 417.9% no-repeat,
-      #1d223c;
+    background: #080a0e;
+  }
+
+  .desktop-preview-stage {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    inline-size: 100%;
+  }
+
+  .desktop-preview--video .desktop-preview-stage {
+    align-items: end;
+    aspect-ratio: 16 / 9;
+    container-type: inline-size;
+    overflow: hidden;
+    padding: 0.4rem 0.65rem;
   }
 
   .desktop-preview--canvas {
     aspect-ratio: 16 / 9;
-    align-items: center;
+    padding: 0.85rem 0.65rem;
     background: #10131a;
   }
 
   .desktop-preview-caption {
+    position: relative;
+    z-index: 1;
     max-inline-size: 100%;
+    font-family: var(--caption-family, var(--site-font));
     font-size: var(--caption-size, 1rem);
-    font-weight: 800;
-    line-height: 1.25;
+    font-weight: var(--caption-weight, 800);
+    line-height: var(--caption-line-height, 1.25);
     text-align: center;
     text-shadow: 0 0.04em 0.18em #161423;
     paint-order: stroke fill;
-    -webkit-text-stroke: 0.15em #161423;
+    -webkit-text-stroke: var(--caption-stroke-width, 0.15em) var(--caption-stroke-color, #161423);
     opacity: var(--caption-opacity, 1);
     transform: scale(var(--caption-scale, 1));
   }

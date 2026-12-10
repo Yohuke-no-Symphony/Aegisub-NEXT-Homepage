@@ -1,0 +1,80 @@
+---
+interface Props {
+  name: string;
+  selected?: boolean;
+  preset?: string;
+  target?: string;
+}
+
+const { name, selected, preset, target } = Astro.props;
+---
+
+<div class="desktop-track-header" data-current-track={selected || undefined}>
+  <div class="track-tools">
+    <span class="track-name" data-pointer-target={target}>{name}</span>
+    <span class="track-tool">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5C21.27 7.61 17 4.5 12 4.5Zm0 13c-3.8 0-7.2-2.1-8.8-5.5C4.8 8.6 8.2 6.5 12 6.5s7.2 2.1 8.8 5.5c-1.6 3.4-5 5.5-8.8 5.5Zm0-9a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/></svg>
+    </span>
+    <span class="track-tool">S</span>
+  </div>
+  {preset && <span class="track-preset">{preset}</span>}
+  <slot />
+</div>
+
+<style>
+  .desktop-track-header {
+    position: relative;
+    min-inline-size: 0;
+    border-inline-end: 1px solid var(--desktop-grid);
+    border-block-end: 1px solid var(--desktop-grid);
+    background: var(--desktop-track);
+    color: var(--desktop-text);
+  }
+  [data-current-track] { background: var(--desktop-track-selected); }
+  .track-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(2, 1.05rem);
+    gap: 0.19rem;
+    align-items: center;
+    height: var(--track-row-height, 1.8rem);
+    padding-inline: 0.24rem;
+  }
+  .track-name {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.7rem;
+  }
+  .track-name::before {
+    display: inline-block;
+    border-inline: 0.22rem solid transparent;
+    border-block-start: 0.3rem solid currentColor;
+    margin-inline: 0.05rem 0.27rem;
+    vertical-align: middle;
+    content: '';
+  }
+  .track-tool {
+    display: grid;
+    place-items: center;
+    block-size: 1.05rem;
+    border: 1px solid var(--desktop-grid);
+    border-radius: 0.19rem;
+    background: var(--desktop-track);
+    font-size: 0.64rem;
+  }
+  svg { width: 0.78rem; }
+  .track-preset {
+    display: none;
+    margin: -0.05rem 0.35rem 0.2rem 0.96rem;
+    padding-inline: 0.25rem;
+    overflow: hidden;
+    border-radius: 0.18rem;
+    background: light-dark(#c9daef, #415b86);
+    font-size: 0.65rem;
+    line-height: 1.05rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  :global([data-applied]) .track-preset { display: block; opacity: 0.5; }
+</style>

@@ -1,15 +1,26 @@
 ---
+import { demoTimecode } from '../../lib/demo-timeline';
 import type { StyleDemoCopy } from '../../lib/marketing-copy';
 
 interface Props {
   copy: StyleDemoCopy;
-  caption: string;
+  start: number;
+  end: number;
+  secondKey: number;
+  fadeDuration: number;
+  clip: { start: number; end: number; zh: string };
 }
 
-const { copy, caption } = Astro.props;
+const { copy, start, end, secondKey, fadeDuration, clip } = Astro.props;
+const clipStyle = {
+  '--effect-clip-left': (clip.start - start) / (end - start) * 100 + '%',
+  '--effect-clip-right': (end - clip.end) / (end - start) * 100 + '%',
+  '--effect-fade-right': (end - clip.start - fadeDuration) / (end - start) * 100 + '%',
+  '--effect-second-key': (secondKey - clip.start) / (clip.end - clip.start) * 100 + '%',
+};
 ---
 
-<div class="effect-timeline">
+<div class="effect-timeline" style={clipStyle}>
   <p class="desktop-demo-heading">{copy.timeline}</p>
   <div class="effect-timeline-grid">
     <div class="effect-track-header">
@@ -18,7 +29,7 @@ const { copy, caption } = Astro.props;
     </div>
     <div class="effect-track">
       <div class="effect-ruler">
-        <span>00:24</span><span>00:26</span>
+        <span>{demoTimecode(start)}</span><span>{demoTimecode((start + end) / 2)}</span>
       </div>
       <div class="effect-clip effect-clip-script">{copy.scriptClip}</div>
       <div class="effect-clip effect-clip-scale">
@@ -30,7 +41,7 @@ const { copy, caption } = Astro.props;
         </span>
       </div>
       <div class="effect-clip effect-clip-position">▸ {copy.position}</div>
-      <div class="effect-clip effect-clip-subtitle">{caption}</div>
+      <div class="effect-clip effect-clip-subtitle">{clip.zh}</div>
       <span class="effect-playhead"></span>
     </div>
   </div>
@@ -114,7 +125,7 @@ const { copy, caption } = Astro.props;
   .effect-clip {
     align-content: center;
     min-inline-size: 0;
-    margin: 0.065rem 8% 0.065rem 15%;
+    margin: 0.065rem var(--effect-clip-right) 0.065rem var(--effect-clip-left);
     padding-inline: 0.27rem;
     overflow: hidden;
     border: 1px solid var(--desktop-grid);
@@ -127,13 +138,14 @@ const { copy, caption } = Astro.props;
   }
 
   .effect-clip-script {
-    margin-inline: 19% 48%;
+    margin-inline-end: var(--effect-fade-right);
   }
 
   .effect-clip-scale {
     display: grid;
     grid-template-rows: 1rem minmax(0, 1fr);
     align-items: center;
+    overflow: visible;
     border-color: var(--desktop-selection);
     background: var(--desktop-track-selected);
   }
@@ -153,15 +165,16 @@ const { copy, caption } = Astro.props;
 
   .effect-curve-line {
     position: absolute;
-    inset: 12% 0 14%;
+    inset-block: 24% 16%;
+    inset-inline: 0 calc(100% - var(--effect-second-key));
     background: light-dark(#8e5700, #f5c979);
-    clip-path: polygon(0 84%, 12% 84%, 33% 45%, 53% 23%, 68% 15%, 100% 15%, 100% 24%, 68% 24%, 53% 32%, 33% 54%, 12% 93%, 0 93%);
+    clip-path: polygon(0 96%, 20% 62%, 40% 34%, 60% 15%, 80% 4%, 100% 0%, 100% 5%, 80% 9%, 60% 20%, 40% 39%, 20% 67%, 0 100%);
   }
 
   .effect-key {
     position: absolute;
-    inset-inline-start: 12%;
-    inset-block-end: 17%;
+    inset-inline-start: 0;
+    inset-block-end: 16%;
     inline-size: 0.35rem;
     block-size: 0.35rem;
     border: 1px solid light-dark(#243651, #fff);
@@ -170,8 +183,8 @@ const { copy, caption } = Astro.props;
   }
 
   .effect-key--second {
-    inset-inline-start: 68%;
-    inset-block-end: 75%;
+    inset-inline-start: var(--effect-second-key);
+    inset-block-end: 76%;
   }
 
   :global([data-script='false']) .effect-clip-script,

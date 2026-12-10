@@ -1,0 +1,671 @@
+---
+import { dialogueClips, dialogueStyles, referenceCanvas } from '../../lib/bilingual-demo';
+import DesktopSubtitleTimeline from './DesktopSubtitleTimeline.astro';
+import DemoFootage from './DemoFootage.astro';
+import StyleTrackMenu from './StyleTrackMenu.astro';
+import type { DemoControlsCopy, StyleDefinitionDemoCopy } from '../../lib/marketing-copy';
+import FeatureDemo from './FeatureDemo.astro';
+
+interface Props {
+  copy: StyleDefinitionDemoCopy;
+  controls: DemoControlsCopy;
+  previewTitle: string;
+  timelineTitle: string;
+}
+
+const { copy, controls, previewTitle, timelineTitle } = Astro.props;
+const [firstClip, secondClip, punchClip] = dialogueClips;
+const base = dialogueStyles[firstClip.zhStyle];
+const punch = dialogueStyles[punchClip.zhStyle];
+const original = dialogueStyles[firstClip.jaStyle];
+const draftName = `${firstClip.zhStyle} ${copy.copySuffix}`;
+const smallerCanvas = { width: 1280, height: 720 };
+const widthScale = smallerCanvas.width / referenceCanvas.width;
+const heightScale = smallerCanvas.height / referenceCanvas.height;
+const adaptedScale = widthScale ** (1 - referenceCanvas.matchWidthOrHeight) * heightScale ** referenceCanvas.matchWidthOrHeight;
+const canvasLabel = ({ width, height }: { width: number; height: number }) => `${width} × ${height}`;
+const trackClips = [firstClip, secondClip];
+const trackStart = 24;
+const trackEnd = 30;
+const previewStop = secondClip.start + 2.1;
+---
+
+<FeatureDemo title={copy.library} {controls} description={copy.description}>
+  <div
+    class="desktop-demo style-definition-demo"
+    data-style-definition
+    data-view="track"
+    data-punch
+    data-saved
+    data-applied
+    data-clip="second"
+    data-track-start={trackStart}
+    data-track-end={trackEnd}
+    data-next-cue={secondClip.start}
+    data-preview-stop={previewStop}
+    aria-hidden="true"
+    style={{
+      '--definition-base-fill': base.fill,
+      '--definition-punch-fill': punch.fill,
+      '--definition-stroke': base.stroke,
+      '--definition-stroke-width': `${base.strokeWidth / base.fontSize}em`,
+      '--definition-weight': base.bold ? '700' : '400',
+      '--definition-leading': base.lineHeight,
+      '--definition-family': JSON.stringify(base.fontFamily),
+      '--definition-scaled': adaptedScale,
+      '--definition-original-fill': original.fill,
+      '--definition-original-stroke': original.stroke,
+      '--definition-original-stroke-width': `${original.strokeWidth / original.fontSize}em`,
+      '--definition-original-family': JSON.stringify(original.fontFamily),
+      '--definition-original-weight': original.bold ? '700' : '400',
+      '--definition-original-size': original.fontSize / base.fontSize,
+      '--timeline-playhead': (previewStop - trackStart) / (trackEnd - trackStart) * 100 + '%',
+    }}
+  >
+    <div class="style-definition-library">
+      <div class="style-definition-toolbar">
+        <span class="desktop-demo-field" data-pointer-target="duplicate-style">{copy.duplicate}</span>
+        <span class="desktop-demo-field style-definition-save" data-pointer-target="save-style">{copy.save}</span>
+      </div>
+      <div class="style-definition-workspace">
+        <div class="style-definition-list">
+          <span data-preset="base">{firstClip.zhStyle}</span>
+          <span data-preset="punch">{punchClip.zhStyle}</span>
+        </div>
+        <div class="style-definition-editor">
+          <div class="style-definition-sample">
+            <p class="desktop-demo-heading">{copy.preview}</p>
+            <div class="style-definition-stage">
+              <div class="style-definition-canvas">
+                <p class="style-definition-caption">{punchClip.zh}</p>
+              </div>
+            </div>
+            <div class="style-definition-dimensions">
+              <span data-canvas="reference">{canvasLabel(referenceCanvas)}</span>
+              <span data-canvas="smaller">{canvasLabel(smallerCanvas)}</span>
+            </div>
+          </div>
+          <div class="style-definition-identity">
+            <div>
+              <p class="desktop-demo-heading">{copy.presetLabel}</p>
+              <span
+                class="desktop-demo-field"
+                data-pointer-target="style-name"
+                data-style-name
+                data-base-name={firstClip.zhStyle}
+                data-draft-name={draftName}
+                data-punch-name={punchClip.zhStyle}
+              >{punchClip.zhStyle}</span>
+            </div>
+            <div>
+              <p class="desktop-demo-heading">{copy.typography}</p>
+              <span class="desktop-demo-field">{punch.fontFamily}</span>
+            </div>
+          </div>
+          <div class="style-definition-properties">
+            <div><span>{copy.size}</span><span class="desktop-demo-field">{punch.fontSize}</span></div>
+            <div><span>{copy.lineHeight}</span><span class="desktop-demo-field">{punch.lineHeight}</span></div>
+            <div><span>{copy.outline}</span><span class="desktop-demo-field">{punch.strokeWidth}</span></div>
+          </div>
+          <div class="style-definition-paint">
+            <span>{copy.fill}</span>
+            <span class="desktop-demo-field style-definition-hex" data-pointer-target="fill-hex">
+              <span class="style-definition-swatch"></span>
+              <span data-fill-hex data-base-fill={base.fill} data-punch-fill={punch.fill}>{punch.fill}</span>
+              <span class="style-definition-hex-label">HEX</span>
+            </span>
+          </div>
+          <div class="style-definition-layout">
+            <div class="style-definition-scaling">
+              <p class="desktop-demo-heading">{copy.referenceResolution}</p>
+              <div class="style-definition-reference-fields">
+                <div>
+                  <span>{copy.referenceWidth}</span>
+                  <span class="desktop-demo-field">{referenceCanvas.width}</span>
+                </div>
+                <div>
+                  <span>{copy.referenceHeight}</span>
+                  <span class="desktop-demo-field">{referenceCanvas.height}</span>
+                </div>
+              </div>
+              <div class="style-definition-matching">
+                <span class="style-definition-match-label">{copy.matchDimensions}</span>
+                <span class="style-definition-slider" style={{ '--definition-match': `${referenceCanvas.matchWidthOrHeight * 100}%` }}></span>
+                <span class="style-definition-match-value">{referenceCanvas.matchWidthOrHeight.toFixed(2)}</span>
+                <span class="style-definition-match-ends">
+                  <span>{copy.matchWidth}</span>
+                  <span>{copy.matchHeight}</span>
+                </span>
+              </div>
+            </div>
+            <div class="style-definition-position">
+              <p class="desktop-demo-heading">{copy.anchor}</p>
+              <div class="style-definition-position-fields">
+                <div class="style-definition-anchor-grid">
+                  {Array.from({ length: 9 }, (_, index) => (
+                    <span data-pointer-target={index === 1 ? 'anchor-top' : undefined}></span>
+                  ))}
+                </div>
+                <div class="style-definition-position-actions">
+                  <span class="desktop-demo-field style-definition-auto" data-pointer-target="automatic-position">{copy.automaticPosition}</span>
+                  <kbd>Shift + Alt</kbd>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="style-definition-track">
+      <p class="desktop-demo-heading">{previewTitle}</p>
+      <div class="style-track-preview">
+        <div class="style-track-picture">
+          <DemoFootage poster="/media/bilingual-track.webp" />
+          {trackClips.map((clip, index) => (
+            <div class="style-track-captions" data-caption={index === 0 ? 'first' : 'second'}>
+              <p class="style-definition-caption">{clip.zh}</p>
+              <p class="style-track-original">{clip.ja}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+      <DesktopSubtitleTimeline title={timelineTitle} start={trackStart} end={trackEnd} clips={trackClips}
+        selectedClip={1} trackPreset={punchClip.zhStyle}>
+        <StyleTrackMenu {copy} />
+      </DesktopSubtitleTimeline>
+    </div>
+  </div>
+</FeatureDemo>
+
+<script>
+  import { bindDemoFootage } from '../../lib/demo-footage';
+  import { createDemoPointer } from '../../lib/demo-interactions';
+  import { mountDemo } from '../../lib/demo-playback';
+
+  const clicks = {
+    duplicate: { target: 'duplicate-style', move: 180, press: 570, release: 740 },
+    rename: { target: 'style-name', move: 930, press: 1350, release: 1510 },
+    editFill: { target: 'fill-hex', move: 1730, press: 2120, release: 2280 },
+    moveAnchor: { target: 'anchor-top', move: 3030, press: 3430, release: 3620 },
+    restoreAnchor: { target: 'automatic-position', move: 4360, press: 4800, release: 4990 },
+    save: { target: 'save-style', move: 7020, press: 7440, release: 7620 },
+    openTrack: { target: 'chinese-track', move: 8140, press: 8550, release: 8750 },
+    openPresets: { target: 'track-style-menu', move: 8940, press: 9380, release: 9550 },
+    chooseStyle: { target: 'track-punch', move: 9770, press: 10200, release: 10360 },
+    replace: { target: 'replace-track', move: 10620, press: 11100, release: 11290 },
+    showFirst: { target: 'track-clip-0', move: 11520, press: 12000, release: 12150 },
+    showSecond: { target: 'track-clip-1', move: 13300, press: 13750, release: 13900 },
+  };
+  const actions = Object.values(clicks);
+  const adaptCanvas = 5500;
+  const restoreCanvas = 6820;
+  const duration = 16950;
+
+  for (const demo of document.querySelectorAll<HTMLElement>('[data-style-definition]')) {
+    const pointer = createDemoPointer(demo);
+    const footage = bindDemoFootage(demo);
+    const trackStart = Number(demo.dataset.trackStart);
+    const trackEnd = Number(demo.dataset.trackEnd);
+    const nextCue = Number(demo.dataset.nextCue);
+    const previewStop = Number(demo.dataset.previewStop);
+    const selectionNodes = demo.querySelectorAll<HTMLElement>('[data-timeline-clip], [data-timeline-range]');
+    let selectedIndex: number | undefined;
+    const nameField = demo.querySelector<HTMLElement>('[data-style-name]');
+    const colorField = demo.querySelector<HTMLElement>('[data-fill-hex]');
+    if (!nameField || !colorField) continue;
+
+    const { baseName, draftName, punchName } = nameField.dataset;
+    const { baseFill, punchFill } = colorField.dataset;
+    if (!baseName || !draftName || !punchName || !baseFill || !punchFill) continue;
+
+    mountDemo(demo, duration, (elapsed) => {
+      const action = actions.findLast(({ move }) => elapsed >= move);
+      const pressed = action !== undefined && elapsed >= action.press && elapsed < action.release;
+      const trackView = elapsed >= clicks.openTrack.move;
+      const menu = elapsed >= clicks.openTrack.release && elapsed < clicks.chooseStyle.release;
+      const confirming = elapsed >= clicks.chooseStyle.release && elapsed < clicks.replace.release;
+      const view = trackView ? 'track' : 'library';
+      const clip = elapsed >= clicks.showSecond.release ? 'second' : 'first';
+      if (demo.dataset.view !== view) demo.dataset.view = view;
+      if (demo.dataset.clip !== clip) demo.dataset.clip = clip;
+      const selection = elapsed < clicks.showFirst.release ? -1 : clip === 'first' ? 0 : 1;
+      if (trackView) {
+        const cueStart = clip === 'first' ? trackStart : nextCue;
+        const cueClick = clip === 'first' ? clicks.showFirst.release : clicks.showSecond.release;
+        const time = Math.min(previewStop, cueStart + Math.max(0, elapsed - cueClick) / 1000);
+        demo.style.setProperty('--timeline-playhead', (time - trackStart) / (trackEnd - trackStart) * 100 + '%');
+        footage.sync(time, elapsed >= cueClick && time < previewStop);
+      } else {
+        footage.pause();
+      }
+      if (selection !== selectedIndex) {
+        for (const node of selectionNodes) {
+          node.toggleAttribute('data-selected', Number(node.dataset.timelineClip ?? node.dataset.timelineRange) === selection);
+        }
+        selectedIndex = selection;
+      }
+
+      const duplicate = elapsed >= clicks.duplicate.release;
+      const styleName = elapsed >= clicks.rename.release ? punchName : duplicate ? draftName : baseName;
+      const fillTime = elapsed - clicks.editFill.release - 100;
+      const fillLength = Math.min(punchFill.length, Math.floor(fillTime / 70));
+      const nextFill = fillLength <= 0 ? baseFill : punchFill.slice(0, fillLength);
+      const fillComplete = fillLength === punchFill.length;
+      if (nameField.textContent !== styleName) nameField.textContent = styleName;
+      if (colorField.textContent !== nextFill) colorField.textContent = nextFill;
+
+      demo.toggleAttribute('data-duplicated', duplicate);
+      demo.toggleAttribute('data-renaming', pressed && action === clicks.rename);
+      demo.toggleAttribute('data-editing-fill', elapsed >= clicks.editFill.press && !fillComplete);
+      demo.toggleAttribute('data-punch', fillComplete);
+      const usesAnchorModifiers = action === clicks.moveAnchor && elapsed < clicks.moveAnchor.release + 280;
+      demo.toggleAttribute('data-anchor-modifiers', usesAnchorModifiers);
+      demo.toggleAttribute('data-anchor-top', elapsed >= clicks.moveAnchor.release && elapsed < clicks.restoreAnchor.release);
+      demo.toggleAttribute('data-adapted', elapsed >= adaptCanvas && elapsed < restoreCanvas);
+      demo.toggleAttribute('data-saved', elapsed >= clicks.save.release);
+      demo.toggleAttribute('data-track-menu', menu);
+      demo.toggleAttribute('data-track-presets', menu && elapsed >= clicks.openPresets.release);
+      demo.toggleAttribute('data-track-confirm', confirming);
+      demo.toggleAttribute('data-applied', elapsed >= clicks.replace.release);
+
+      const resizing = elapsed >= adaptCanvas && elapsed < clicks.save.move;
+      const settled = elapsed >= clicks.showSecond.release + 300;
+      pointer(resizing || settled ? null : action?.target ?? null, pressed);
+    }, footage.pause);
+  }
+</script>
+
+<style>
+  .style-definition-demo {
+    --definition-fill: var(--definition-base-fill);
+    --definition-size: clamp(0.9rem, 3.7cqi, 1.5rem);
+    container-type: inline-size;
+    display: grid;
+  }
+
+  .style-definition-demo[data-punch] {
+    --definition-fill: var(--definition-punch-fill);
+  }
+
+  .style-definition-library,
+  .style-definition-track {
+    grid-area: 1 / 1;
+    min-inline-size: 0;
+  }
+
+  [data-view='track'] .style-definition-library,
+  [data-view='library'] .style-definition-track {
+    visibility: hidden;
+  }
+
+  .style-definition-toolbar {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.34rem 0.65rem;
+    border-block-end: 1px solid var(--desktop-grid);
+  }
+
+  .style-definition-workspace {
+    display: grid;
+    grid-template-columns: minmax(4.7rem, 0.24fr) minmax(0, 1fr);
+  }
+
+  .style-definition-list {
+    display: grid;
+    align-content: start;
+    gap: 0.23rem;
+    padding: 0.42rem 0.35rem;
+    border-inline-end: 1px solid var(--desktop-grid);
+    background: var(--desktop-surface);
+  }
+
+  .style-definition-list span {
+    padding: 0.28rem 0.33rem;
+    border-radius: 0.23rem;
+  }
+
+  .style-definition-demo:not([data-duplicated]) [data-preset='base'],
+  [data-saved] [data-preset='punch'],
+  [data-saved] .style-definition-save {
+    background: var(--desktop-track-selected);
+  }
+
+  .style-definition-demo:not([data-saved]) [data-preset='punch'] {
+    visibility: hidden;
+  }
+
+  [data-renaming] [data-style-name],
+  [data-editing-fill] .style-definition-hex {
+    border-color: var(--desktop-selection);
+    background: var(--desktop-track-selected);
+  }
+
+  .style-definition-editor {
+    display: grid;
+    gap: 0.57rem;
+    min-inline-size: 0;
+    padding: 0.5rem 0.62rem 0.7rem;
+  }
+
+  .style-definition-editor .desktop-demo-heading {
+    min-block-size: 0;
+    padding: 0 0 0.22rem;
+  }
+
+  .style-definition-stage,
+  .style-track-preview {
+    display: grid;
+    place-items: center;
+    background: #14151b;
+  }
+
+  .style-definition-stage {
+    border: 1px solid var(--desktop-grid);
+    border-radius: 0.28rem;
+  }
+
+  .style-definition-canvas {
+    position: relative;
+    inline-size: min(100%, 15.5rem);
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px solid #525666;
+    border-radius: 0.22rem;
+    background: #10131a;
+    transition: transform 300ms ease;
+  }
+
+  [data-adapted] .style-definition-canvas {
+    transform: scale(var(--definition-scaled));
+  }
+
+  .style-definition-caption,
+  .style-track-original {
+    margin: 0;
+    color: var(--definition-fill);
+    font-family: var(--definition-family), var(--site-font);
+    font-size: var(--definition-size);
+    font-weight: var(--definition-weight);
+    line-height: var(--definition-leading);
+    text-align: center;
+    paint-order: stroke fill;
+    -webkit-text-stroke: var(--definition-stroke-width) var(--definition-stroke);
+  }
+
+  .style-definition-canvas .style-definition-caption {
+    position: absolute;
+    inset: 100% 0.25rem auto;
+    padding-block: 0.2rem;
+    transform: translateY(-100%);
+    transition: inset-block-start 250ms ease, transform 250ms ease;
+  }
+
+  [data-anchor-top] .style-definition-canvas .style-definition-caption {
+    inset-block-start: 0;
+    transform: translateY(0);
+  }
+
+  .style-definition-dimensions {
+    display: grid;
+    justify-items: center;
+    margin-block-start: 0.22rem;
+    color: var(--desktop-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .style-definition-dimensions > span {
+    grid-area: 1 / 1;
+  }
+
+  .style-definition-demo:not([data-adapted]) [data-canvas='smaller'],
+  [data-adapted] [data-canvas='reference'] {
+    visibility: hidden;
+  }
+
+  .style-definition-identity,
+  .style-definition-properties,
+  .style-definition-paint {
+    display: grid;
+    align-items: end;
+    gap: 0.3rem;
+  }
+
+  .style-definition-identity {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .style-definition-properties {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .style-definition-paint {
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    color: var(--desktop-muted);
+  }
+
+  .style-definition-hex {
+    max-inline-size: 9rem;
+    font-family: ui-monospace, monospace;
+  }
+
+  .style-definition-hex-label {
+    margin-inline-start: auto;
+    color: var(--desktop-muted);
+    font-size: 0.62rem;
+  }
+
+  .style-definition-properties > div {
+    display: grid;
+    gap: 0.22rem;
+    min-inline-size: 0;
+    color: var(--desktop-muted);
+  }
+
+  .style-definition-swatch {
+    inline-size: 0.8rem;
+    block-size: 0.8rem;
+    border: 1px solid var(--definition-stroke);
+    border-radius: 50%;
+    background: var(--definition-fill);
+  }
+
+  .style-definition-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+    align-items: start;
+    gap: 0.6rem 0.95rem;
+    padding-block-start: 0.44rem;
+    border-block-start: 1px solid var(--desktop-grid);
+  }
+
+  .style-definition-scaling,
+  .style-definition-position {
+    display: grid;
+    min-inline-size: 0;
+    gap: 0.34rem;
+  }
+
+  .style-definition-reference-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 6.5rem));
+    gap: 0.42rem;
+  }
+
+  .style-definition-reference-fields > div {
+    display: grid;
+    gap: 0.18rem;
+    min-inline-size: 0;
+    color: var(--desktop-muted);
+  }
+
+  .style-definition-reference-fields .desktop-demo-field,
+  .style-definition-match-value {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .style-definition-matching {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: center;
+    gap: 0.12rem 0.48rem;
+    color: var(--desktop-muted);
+  }
+
+  .style-definition-match-label {
+    grid-column: 1 / -1;
+  }
+
+  .style-definition-slider {
+    position: relative;
+    block-size: 0.24rem;
+    border-radius: 1rem;
+    background: linear-gradient(
+      to right,
+      var(--desktop-selection) var(--definition-match),
+      var(--desktop-grid) var(--definition-match)
+    );
+  }
+
+  .style-definition-slider::before {
+    position: absolute;
+    inset: 50% auto auto var(--definition-match);
+    inline-size: 0.52rem;
+    block-size: 0.52rem;
+    border-radius: 50%;
+    background: var(--desktop-selection);
+    transform: translate(-50%, -50%);
+    content: '';
+  }
+
+  .style-definition-match-ends {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.4rem;
+    font-size: 0.67rem;
+  }
+
+  .style-definition-position-fields {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 0.43rem;
+  }
+
+  .style-definition-position-actions {
+    display: grid;
+    justify-items: start;
+    gap: 0.25rem;
+  }
+
+  .style-definition-anchor-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 0.78rem);
+    gap: 0.18rem;
+    width: max-content;
+    padding: 0.15rem;
+    border: 1px solid var(--desktop-grid);
+    border-radius: 0.23rem;
+  }
+
+  .style-definition-anchor-grid > span {
+    block-size: 0.78rem;
+    border-radius: 0.13rem;
+    background: var(--desktop-action);
+  }
+
+  .style-definition-demo:not([data-anchor-top]) .style-definition-anchor-grid > span:nth-child(8),
+  [data-anchor-top] [data-pointer-target='anchor-top'] {
+    background: var(--desktop-selection);
+  }
+
+  .style-definition-demo:not([data-anchor-top]) .style-definition-auto {
+    background: var(--desktop-track-selected);
+  }
+
+  .style-definition-position-actions kbd {
+    padding: 0.04rem 0.13rem;
+    border: 1px solid var(--desktop-grid);
+    border-radius: 0.2rem;
+    visibility: hidden;
+    background: var(--desktop-surface);
+    font-size: 0.62rem;
+    white-space: nowrap;
+  }
+
+  [data-anchor-modifiers] .style-definition-position-actions kbd {
+    visibility: visible;
+  }
+
+  .style-definition-track {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    min-block-size: min(18rem, 100cqi);
+  }
+
+  .style-track-preview {
+    background: #10131a;
+    min-block-size: 0;
+  }
+
+  .style-track-picture {
+    position: relative;
+    display: grid;
+    place-items: end center;
+    inline-size: 100%;
+    aspect-ratio: 16 / 9;
+    padding: 0.5rem 0.6rem 3.4%;
+  }
+
+  .style-track-captions {
+    position: relative;
+    z-index: 1;
+    --definition-fill: var(--definition-base-fill);
+    grid-area: 1 / 1;
+    display: grid;
+    gap: 0.22rem;
+  }
+
+  [data-applied] .style-track-captions {
+    --definition-fill: var(--definition-punch-fill);
+  }
+
+  .style-track-original {
+    color: var(--definition-original-fill);
+    font-family: var(--definition-original-family), var(--site-font);
+    font-size: calc(var(--definition-size) * var(--definition-original-size));
+    font-weight: var(--definition-original-weight);
+    -webkit-text-stroke: var(--definition-original-stroke-width) var(--definition-original-stroke);
+  }
+
+  [data-clip='first'] [data-caption='second'],
+  [data-clip='second'] [data-caption='first'] {
+    visibility: hidden;
+  }
+
+  @container (max-width: 21rem) {
+    .style-definition-workspace {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .style-definition-list {
+      display: flex;
+      border-inline-end: 0;
+      border-block-end: 1px solid var(--desktop-grid);
+    }
+  }
+
+  @container (max-width: 31rem) {
+    .style-definition-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .style-definition-canvas,
+    .style-definition-canvas .style-definition-caption {
+      transition: none;
+    }
+  }
+</style>

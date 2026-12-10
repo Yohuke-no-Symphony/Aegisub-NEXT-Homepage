@@ -1,0 +1,52 @@
+---
+interface Props {
+  name: string;
+  options: readonly string[];
+  selected: number;
+}
+
+const { name, options, selected } = Astro.props;
+---
+
+<div class="desktop-demo-combo" data-demo-combo={name}>
+  <span class="desktop-demo-field desktop-demo-field--choice" data-pointer-target={name}>
+    <span data-combo-value>{options[selected]}</span>
+  </span>
+  <div class="demo-combo-menu" data-combo-menu hidden>
+    {options.map((label, index) => (
+      <span data-combo-option data-pointer-target={name + '-' + index} data-selected={index === selected || undefined}>{label}</span>
+    ))}
+  </div>
+</div>
+
+<style>
+  .desktop-demo-combo {
+    position: relative;
+    min-inline-size: 0;
+    pointer-events: none;
+  }
+  .desktop-demo-combo[data-open] { z-index: 12; }
+  [data-combo-value] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .demo-combo-menu {
+    position: absolute;
+    z-index: 2;
+    inset: calc(100% + 2px) 0 auto;
+    display: grid;
+    max-block-size: 11rem;
+    overflow-y: auto;
+    padding: 0.15rem;
+    border: 1px solid var(--desktop-grid);
+    border-radius: 0.25rem;
+    background: var(--desktop-panel);
+    box-shadow: 0 4px 12px #0005;
+  }
+  .demo-combo-menu[hidden] { display: none; }
+  [data-upward] > .demo-combo-menu { inset-block: auto calc(100% + 2px); }
+  [data-combo-option] {
+    padding: 0.22rem 0.28rem;
+    border-radius: 0.14rem;
+    overflow-wrap: anywhere;
+  }
+  [data-combo-option][data-selected] { color: var(--desktop-selection); }
+  [data-combo-option][data-highlighted] { background: var(--desktop-track-selected); }
+</style>

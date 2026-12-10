@@ -6,7 +6,7 @@ export function interpolate(from: number, to: number, progress: number) {
   return from + (to - from) * progress;
 }
 
-export function mountDemo(scene: HTMLElement, duration: number, render: (elapsed: number) => void) {
+export function mountDemo(scene: HTMLElement, duration: number, render: (elapsed: number) => void, onPause?: () => void) {
   const frame = scene.closest<HTMLElement>('[data-feature-demo]');
   const button = frame?.querySelector<HTMLButtonElement>('[data-demo-control]');
   if (!frame || !button) return;
@@ -36,6 +36,7 @@ export function mountDemo(scene: HTMLElement, duration: number, render: (elapsed
     } else {
       cancelAnimationFrame(request);
       request = 0;
+      onPause?.();
       if (reducedMotion.matches) {
         elapsed = 0;
         render(duration);

@@ -1,4 +1,6 @@
 ---
+import { dialogueClips, dialogueStyles, referenceCanvas } from '../../lib/bilingual-demo';
+import { demoTimecode } from '../../lib/demo-timeline';
 import type { DemoControlsCopy, StyleDemoCopy } from '../../lib/marketing-copy';
 import DesktopDemoPreview from './DesktopDemoPreview.astro';
 import DesktopEffectTimeline from './DesktopEffectTimeline.astro';
@@ -10,20 +12,49 @@ interface Props {
 }
 
 const { copy, controls } = Astro.props;
-const caption = '估计早被举报了吧';
+const [, , punchClip] = dialogueClips;
+const appearance = dialogueStyles[punchClip.zhStyle];
+const start = 30;
+const end = 34;
+const secondKey = punchClip.start + 1.7;
+const fadeDuration = 0.62;
+const inspectionTime = punchClip.end - 0.1;
 ---
 
 <FeatureDemo title={copy.effects} {controls} description={copy.description}>
-  <div class="desktop-demo style-demo" data-style-demo data-fill="gold" data-keys="2" data-script="true" aria-hidden="true">
+  <div
+    class="desktop-demo style-demo"
+    data-style-demo
+    data-fill="gold"
+    data-keys="2"
+    data-script="true"
+    data-style-window-start={start}
+    data-style-window-end={end}
+    data-style-second-key={secondKey}
+    data-style-fade-duration={fadeDuration}
+    data-style-inspection-time={inspectionTime}
+    style={{
+      '--effect-playhead': (inspectionTime - start) / (end - start) * 100 + '%',
+      '--caption-family': `"${appearance.fontFamily}", var(--site-font)`,
+      '--caption-size': `max(0.7rem, ${appearance.fontSize / referenceCanvas.width * 100}cqw)`,
+      '--caption-line-height': appearance.lineHeight,
+      '--caption-stroke-color': appearance.stroke,
+      '--caption-stroke-width': 2 * appearance.strokeWidth / referenceCanvas.width * 100 + 'cqw',
+      '--caption-weight': appearance.bold ? 700 : 400,
+      '--caption-fill': appearance.fill,
+    }}
+    aria-hidden="true"
+  >
     <div class="style-workbench">
       <div class="style-video-panel">
         <p class="desktop-demo-heading">{copy.preview}</p>
-        <DesktopDemoPreview mode="video" {caption} />
+        <DesktopDemoPreview mode="video" poster="/media/demo-style-poster.webp" caption={punchClip.zh} />
       </div>
       <div class="style-effect-panel">
         <p class="desktop-demo-heading style-tab">{copy.effects}</p>
         <div class="style-playhead-time">
-          <span>{copy.playhead}</span> <span data-style-time>00:26.680</span>
+          <span>{copy.playhead}</span>
+          <span data-style-time>{demoTimecode(inspectionTime)}.{String(Math.round(inspectionTime * 1000) % 1000).padStart(3, '0')}</span>
         </div>
         <div class="style-effect-fields">
           <span>{copy.scope}</span><span class="desktop-demo-field desktop-demo-field--choice">{copy.whole}</span>
@@ -50,18 +81,27 @@ const caption = '估计早被举报了吧';
         <div class="style-effect-group">▾ {copy.fill}</div>
         <div class="style-property style-property-color">
           <span>{copy.color}</span>
-          <span class="desktop-demo-field"><span class="style-swatch"></span><span data-style-color>#FFD777FF</span></span>
+          <span class="desktop-demo-field"><span class="style-swatch"></span><span data-style-color>{appearance.fill}FF</span></span>
           <div class="style-actions"><span>⚙</span><span>◆</span><span>↶</span></div>
         </div>
         <div class="style-effect-group">▸ {copy.outline}</div>
       </div>
     </div>
-    <DesktopEffectTimeline {copy} {caption} />
+    <DesktopEffectTimeline {copy} {start} {end} {secondKey} {fadeDuration} clip={punchClip} />
   </div>
 </FeatureDemo>
 
 <script>
+  import { dialogueClips, dialogueStyles } from '../../lib/bilingual-demo';
+  import { bindDemoFootage } from '../../lib/demo-footage';
   import { demoProgress, interpolate, mountDemo } from '../../lib/demo-playback';
+  import { demoTimecode } from '../../lib/demo-timeline';
+
+  const [baseClip, , punchClip] = dialogueClips;
+  const baseFill = dialogueStyles[baseClip.zhStyle].fill;
+  const punchFill = dialogueStyles[punchClip.zhStyle].fill;
+  const playbackStart = 4_060;
+  const mediaStart = punchClip.start - 0.2;
 
   for (const demo of document.querySelectorAll<HTMLElement>('[data-style-demo]')) {
     const readouts = [...demo.querySelectorAll<HTMLElement>('[data-style-scale]')];
@@ -69,11 +109,21 @@ const caption = '估计早被举报了吧';
     const color = demo.querySelector<HTMLElement>('[data-style-color]');
     if (!timecode || !color) continue;
 
-    mountDemo(demo, 6700, (elapsed) => {
-      const fill = elapsed >= 840 ? 'gold' : 'white';
+    const start = Number(demo.dataset.styleWindowStart);
+    const end = Number(demo.dataset.styleWindowEnd);
+    const secondKey = Number(demo.dataset.styleSecondKey);
+    const fadeDuration = Number(demo.dataset.styleFadeDuration);
+    const inspectionTime = Number(demo.dataset.styleInspectionTime);
+    const playbackEnd = playbackStart + Math.round((inspectionTime - mediaStart) * 1000);
+    const footage = bindDemoFootage(demo);
+
+    mountDemo(demo, playbackEnd + 1_050, (elapsed) => {
+      const fill = elapsed >= 840 ? 'gold' : 'base';
       if (demo.dataset.fill !== fill) {
         demo.dataset.fill = fill;
-        color.textContent = fill === 'gold' ? '#FFD777FF' : '#FFFFFFFF';
+        const swatch = fill === 'gold' ? punchFill : baseFill;
+        demo.style.setProperty('--caption-fill', swatch);
+        color.textContent = swatch + 'FF';
       }
       const keys = elapsed >= 2960 ? '2' : elapsed >= 1800 ? '1' : '0';
       if (demo.dataset.keys !== keys) demo.dataset.keys = keys;
@@ -82,13 +132,13 @@ const caption = '估计早被举报了吧';
       if (demo.dataset.script !== script) demo.dataset.script = script;
 
       const seek = demoProgress(elapsed, 2020, 2960);
-      const playback = demoProgress(elapsed, 4060, 5620);
-      const playing = elapsed >= 4060;
-      const time = playing ? interpolate(24.76, 26.68, playback) : interpolate(24.98, 26.68, seek);
-      const progress = demoProgress(time, 24.98, 26.68);
+      const playback = demoProgress(elapsed, playbackStart, playbackEnd);
+      const time = elapsed >= playbackStart ? interpolate(mediaStart, inspectionTime, playback) : interpolate(punchClip.start, secondKey, seek);
+      const progress = demoProgress(time, punchClip.start, secondKey);
       const scale = keys === '2' ? 1 + 0.18 * (1 - (1 - progress) ** 2) : 1 + 0.18 * seek;
-      const opacity = playing ? demoProgress(time, 24.76, 25.38) : 1;
-      demo.style.setProperty('--effect-playhead', `${(time - 24) / 4 * 100}%`);
+      const opacity = elapsed >= playbackStart ? demoProgress(time, punchClip.start, punchClip.start + fadeDuration) : 1;
+      footage.sync(time, elapsed >= playbackStart && elapsed < playbackEnd);
+      demo.style.setProperty('--effect-playhead', demoProgress(time, start, end) * 100 + '%');
       demo.style.setProperty('--caption-scale', String(scale));
       demo.style.setProperty('--caption-opacity', String(opacity));
 
@@ -96,22 +146,17 @@ const caption = '估计早被举报了吧';
       for (const readout of readouts) {
         if (readout.textContent !== value) readout.textContent = value;
       }
-      const timeLabel = '00:' + time.toFixed(3);
+      const milliseconds = Math.round(time * 1000);
+      const timeLabel = demoTimecode(milliseconds / 1000) + '.' + String(milliseconds % 1000).padStart(3, '0');
       if (timecode.textContent !== timeLabel) timecode.textContent = timeLabel;
-    });
+    }, footage.pause);
   }
 </script>
 
 <style>
   .style-demo {
-    --effect-playhead: 67%;
-    --caption-size: clamp(0.82rem, 1.65vw, 1.44rem);
     --caption-scale: 1.18;
     container-type: inline-size;
-  }
-
-  [data-fill='gold'] {
-    --caption-fill: #ffd777;
   }
 
   .style-workbench {
@@ -235,7 +280,6 @@ const caption = '估计早被举报了吧';
     }
 
     .style-video-panel {
-      aspect-ratio: 1.95;
       border-block-end: 1px solid var(--desktop-grid);
       border-inline-end: 0;
     }

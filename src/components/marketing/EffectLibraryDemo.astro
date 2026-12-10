@@ -1,0 +1,295 @@
+---
+import { libraryPackageName, punchEffectName } from '../../lib/bilingual-demo';
+import type { DemoControlsCopy, EffectLibraryDemoCopy } from '../../lib/marketing-copy';
+import DemoCombo from './DemoCombo.astro';
+import FeatureDemo from './FeatureDemo.astro';
+
+interface Props {
+  copy: EffectLibraryDemoCopy;
+  controls: DemoControlsCopy;
+}
+
+const { copy, controls } = Astro.props;
+const styleName = 'zh-punch';
+const formats = [`${copy.packageFormat} (.aegilibrary)`, copy.independentFormat];
+const conflictDecisions = [copy.skip, copy.replace];
+---
+
+<FeatureDemo title={copy.title} {controls} description={copy.description}>
+  <div class="desktop-demo library-demo" data-library-demo data-styles-selected data-effects-selected data-import-view data-package-chosen data-import-preview aria-hidden="true">
+    <div class="library-demo-export">
+      <p class="desktop-demo-heading">{copy.exportLibrary}</p>
+      <div class="library-demo-content">
+        <div class="library-demo-tree">
+          <div>
+            <span class="library-demo-group">{copy.styles}</span>
+            <span class="library-demo-asset">
+              <span class="library-demo-checkbox" data-style-check data-pointer-target="style-check">✓</span>
+              {styleName}
+            </span>
+          </div>
+          <div>
+            <span class="library-demo-group">{copy.effects}</span>
+            <span class="library-demo-asset">
+              <span class="library-demo-checkbox" data-effect-check data-pointer-target="effect-check">✓</span>
+              {punchEffectName}
+            </span>
+          </div>
+        </div>
+        <div class="library-demo-format">
+          <span>{copy.format}</span>
+          <DemoCombo name="library-format" options={formats} selected={0} />
+          <span>{copy.withoutFonts}</span>
+          <span class="library-demo-switch"></span>
+        </div>
+        <div class="library-demo-actions">
+          <span class="library-demo-result">{copy.exported}</span>
+          <span class="desktop-demo-field library-demo-export-button" data-pointer-target="export-assets">{copy.exportSelected}</span>
+        </div>
+      </div>
+    </div>
+    <div class="library-demo-import">
+      <p class="desktop-demo-heading">{copy.importPreview}</p>
+      <div class="library-demo-content">
+        <div class="library-demo-import-file">
+          <span class="desktop-demo-field" data-pointer-target="choose-package">{copy.chooseFiles}</span>
+          <span class="library-demo-file">{libraryPackageName}</span>
+        </div>
+        <div class="library-demo-tree library-demo-import-plan">
+          <div class="library-demo-import-row">
+            <div>
+              <span class="library-demo-asset-name">{styleName}</span>
+              <span class="library-demo-conflict">{copy.conflict}</span>
+            </div>
+            <DemoCombo name="import-decision" options={conflictDecisions} selected={1} />
+          </div>
+          <div class="library-demo-import-row">
+            <div>
+              <span class="library-demo-asset-name">{punchEffectName}</span>
+              <span class="library-demo-group">{copy.newItem}</span>
+            </div>
+            <span class="desktop-demo-field desktop-demo-field--choice">{copy.importItem}</span>
+          </div>
+        </div>
+        <div class="library-demo-actions">
+          <span class="library-demo-result">{copy.imported}</span>
+          <span class="desktop-demo-field library-demo-confirm-button library-demo-import-plan" data-pointer-target="confirm-import">{copy.confirmImport}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</FeatureDemo>
+
+<script>
+  import { bindDemoCombo, createDemoPointer } from '../../lib/demo-interactions';
+  import { mountDemo } from '../../lib/demo-playback';
+
+  const actions = {
+    checkStyle: { target: 'style-check', move: 180, press: 650, release: 820 },
+    checkEffect: { target: 'effect-check', move: 1020, press: 1480, release: 1650 },
+    openFormat: { target: 'library-format', move: 1860, press: 2330, release: 2510 },
+    pickPackage: { target: 'library-format-0', move: 2740, press: 3230, release: 3400 },
+    exportAssets: { target: 'export-assets', move: 3610, press: 4060, release: 4250 },
+    choosePackage: { target: 'choose-package', move: 5540, press: 6000, release: 6200 },
+    openDecision: { target: 'import-decision', move: 6700, press: 7170, release: 7350 },
+    replace: { target: 'import-decision-1', move: 7560, press: 8070, release: 8240 },
+    confirm: { target: 'confirm-import', move: 8620, press: 9120, release: 9300 },
+  };
+  const duration = 12100;
+  const finished = 9720;
+
+  for (const demo of document.querySelectorAll<HTMLElement>('[data-library-demo]')) {
+    const pointer = createDemoPointer(demo);
+    const setFormat = bindDemoCombo(demo, 'library-format');
+    const setDecision = bindDemoCombo(demo, 'import-decision');
+    const clicks = Object.values(actions);
+
+    mountDemo(demo, duration, (elapsed) => {
+      const still = elapsed === duration;
+      const imported = !still && elapsed >= finished;
+      const action = clicks.findLast(({ move }) => elapsed >= move);
+      const pressed = action !== undefined && elapsed >= action.press && elapsed < action.release;
+      const formatOpen = elapsed >= actions.openFormat.release && elapsed < actions.pickPackage.release;
+      const decisionOpen = elapsed >= actions.openDecision.release && elapsed < actions.replace.release;
+
+      demo.toggleAttribute('data-styles-selected', elapsed >= actions.checkStyle.release);
+      demo.toggleAttribute('data-effects-selected', elapsed >= actions.checkEffect.release);
+      demo.toggleAttribute('data-export-pressed', pressed && action === actions.exportAssets);
+      demo.toggleAttribute('data-exported', elapsed >= 4580);
+      demo.toggleAttribute('data-import-view', elapsed >= actions.choosePackage.move);
+      demo.toggleAttribute('data-package-chosen', elapsed >= actions.choosePackage.release);
+      demo.toggleAttribute('data-import-preview', elapsed >= actions.choosePackage.release && !imported);
+      demo.toggleAttribute('data-import-pressed', pressed && action === actions.confirm);
+      demo.toggleAttribute('data-imported', imported);
+
+      setFormat(0, formatOpen, elapsed >= actions.pickPackage.move ? 0 : undefined);
+      setDecision(elapsed >= actions.replace.release ? 1 : 0, decisionOpen, elapsed >= actions.replace.move ? 1 : undefined);
+      const pointerTarget = elapsed < finished ? action?.target ?? null : null;
+      pointer(pointerTarget, pressed);
+    });
+  }
+</script>
+
+<style>
+  .library-demo {
+    display: grid;
+  }
+
+  .library-demo-export,
+  .library-demo-import {
+    grid-area: 1 / 1;
+    min-inline-size: 0;
+  }
+
+  .library-demo:not([data-import-view]) .library-demo-import,
+  .library-demo[data-import-view] .library-demo-export {
+    visibility: hidden;
+  }
+
+  .library-demo .desktop-demo-heading {
+    border-block-end: 1px solid var(--desktop-grid);
+  }
+
+  .library-demo-content {
+    display: grid;
+    gap: 0.62rem;
+    padding: 0.65rem;
+  }
+
+  .library-demo-tree {
+    display: grid;
+    border: 1px solid var(--desktop-grid);
+    border-radius: 0.28rem;
+    background: var(--desktop-surface);
+  }
+
+  .library-demo-tree > div {
+    padding: 0.34rem 0.45rem;
+  }
+
+  .library-demo-tree > div + div {
+    border-block-start: 1px solid var(--desktop-grid);
+  }
+
+  .library-demo-group,
+  .library-demo-conflict,
+  .library-demo-result {
+    color: var(--desktop-muted);
+  }
+
+  .library-demo-conflict {
+    color: light-dark(#894e16, #f5be79);
+  }
+
+  .library-demo-asset {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-block-start: 0.2rem;
+    padding-inline-start: 0.35rem;
+  }
+
+  .library-demo-checkbox {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 0.85rem;
+    block-size: 0.85rem;
+    border: 1px solid var(--desktop-grid);
+    border-radius: 0.17rem;
+    color: transparent;
+    font-size: 0.65rem;
+    line-height: 1;
+  }
+
+  [data-styles-selected] [data-style-check],
+  [data-effects-selected] [data-effect-check],
+  [data-export-pressed] .library-demo-export-button,
+  [data-import-pressed] .library-demo-confirm-button {
+    border-color: var(--desktop-selection);
+    background: var(--desktop-track-selected);
+    color: var(--desktop-text);
+  }
+
+  .library-demo-format {
+    display: grid;
+    grid-template-columns: minmax(4rem, 0.52fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 0.28rem 0.45rem;
+  }
+
+  .library-demo-format :global([data-combo-value]) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .library-demo-switch {
+    display: flex;
+    align-items: center;
+    inline-size: 1.6rem;
+    block-size: 0.92rem;
+    padding: 0.14rem;
+    border: 1px solid var(--desktop-grid);
+    border-radius: 1rem;
+    background: var(--desktop-action);
+  }
+
+  .library-demo-switch::after {
+    inline-size: 0.51rem;
+    block-size: 0.51rem;
+    border-radius: 50%;
+    background: var(--desktop-muted);
+    content: '';
+  }
+
+  .library-demo-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.35rem 0.6rem;
+  }
+
+  .library-demo-result {
+    flex: 1;
+    font-size: 0.7rem;
+  }
+
+  .library-demo:not([data-exported]) .library-demo-export .library-demo-result,
+  .library-demo:not([data-imported]) .library-demo-import .library-demo-result {
+    visibility: hidden;
+  }
+
+  .library-demo-import-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(4rem, 0.45fr);
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .library-demo-import-row > div {
+    display: grid;
+    gap: 0.16rem;
+  }
+
+  .library-demo-asset-name {
+    overflow-wrap: anywhere;
+  }
+
+  .library-demo-import-file {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.32rem 0.55rem;
+  }
+
+  .library-demo-file {
+    min-inline-size: 0;
+    font-family: ui-monospace, monospace;
+    overflow-wrap: anywhere;
+  }
+
+  .library-demo:not([data-package-chosen]) .library-demo-file,
+  .library-demo:not([data-import-preview]) .library-demo-import-plan {
+    visibility: hidden;
+  }
+</style>

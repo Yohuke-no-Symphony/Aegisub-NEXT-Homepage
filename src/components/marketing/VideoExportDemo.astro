@@ -1,0 +1,295 @@
+---
+import type { DemoControlsCopy, VideoExportDemoCopy } from '../../lib/marketing-copy';
+import DemoCombo from './DemoCombo.astro';
+import FeatureDemo from './FeatureDemo.astro';
+
+interface Props {
+  copy: VideoExportDemoCopy;
+  controls: DemoControlsCopy;
+}
+
+const { copy, controls } = Astro.props;
+const settings = [
+  { name: 'codec', label: copy.codec, options: [copy.auto, 'H.264', 'HEVC / H.265', 'VP8', 'VP9', 'AV1'], selected: 1 },
+  { name: 'container', label: copy.container, options: ['MP4', 'MKV'], selected: 0 },
+];
+const encoderSettings = [
+  { name: 'speed', label: copy.speed, options: copy.speeds, selected: 7 },
+  { name: 'rate-control', label: copy.rateControl, options: [copy.vbr, copy.cbr], selected: 0 },
+];
+---
+
+<FeatureDemo title={copy.title} {controls} description={copy.description}>
+  <div class="desktop-demo video-export-demo" data-video-export data-export-phase="complete" aria-hidden="true">
+    <div class="video-export-field">
+      <span>{copy.method}</span>
+      <DemoCombo name="export-method" options={[copy.burnIn, copy.subtitleMux, copy.audioExport]} selected={0} />
+    </div>
+    <div class="video-export-fields">
+      {settings.map(({ name, label, options, selected }) => (
+        <div class="video-export-field">
+          <span>{label}</span>
+          <DemoCombo {name} {options} {selected} />
+        </div>
+      ))}
+    </div>
+
+    <div class="video-export-hardware">
+      <span class="video-export-checkbox" data-pointer-target="hardware"></span>
+      <span>{copy.hardware}</span>
+    </div>
+    <div class="video-export-fields">
+      {encoderSettings.map(({ name, label, options, selected }) => (
+        <div class="video-export-field">
+          <span>{label}</span>
+          <DemoCombo {name} {options} {selected} />
+        </div>
+      ))}
+    </div>
+    <div class="video-export-field">
+      <span>{copy.bitrate}</span>
+      <span class="desktop-demo-field video-export-bitrate" data-export-bitrate data-pointer-target="bitrate">12</span>
+    </div>
+
+    <div class="video-export-actions">
+      <span class="video-export-button video-export-button--primary" data-pointer-target="encode">{copy.title}</span>
+      <span class="video-export-button video-export-cancel">{copy.cancel}</span>
+    </div>
+    <div class="video-export-result">
+      <div class="video-export-progress"></div>
+      <div class="video-export-status">
+        <span class="video-export-encoding">{copy.encoding}</span>
+        <span class="video-export-complete">{copy.complete}</span>
+        <span class="video-export-encoder">h264_videotoolbox</span>
+      </div>
+    </div>
+  </div>
+</FeatureDemo>
+
+<script>
+  import { bindDemoCombo, createDemoPointer } from '../../lib/demo-interactions';
+  import { demoProgress, mountDemo } from '../../lib/demo-playback';
+
+  const codecOpen = 890;
+  const codecTarget = 1_120;
+  const codecSelected = 1_780;
+  const hardwareSelected = 2_450;
+  const speedOpen = 3_150;
+  const speedTarget = 3_400;
+  const speedSelected = 4_100;
+  const bitrateFocus = 4_720;
+  const bitrateSet = 4_950;
+  const encodePressed = 5_520;
+  const encodeStart = 5_740;
+  const encodeComplete = 8_590;
+  const pointerCues = [
+    { start: 250, end: codecTarget, target: 'codec', press: 730, release: codecOpen },
+    { start: codecTarget, end: codecSelected, target: 'codec-1', press: 1_600, release: codecSelected },
+    { start: codecSelected, end: 2_590, target: 'hardware', press: 2_290, release: hardwareSelected },
+    { start: 2_590, end: speedTarget, target: 'speed', press: 2_980, release: speedOpen },
+    { start: speedTarget, end: speedSelected, target: 'speed-7', press: 3_930, release: speedSelected },
+    { start: speedSelected, end: 5_060, target: 'bitrate', press: 4_560, release: bitrateFocus },
+    { start: 5_060, end: 5_970, target: 'encode', press: encodePressed, release: encodeStart },
+  ];
+
+  for (const demo of document.querySelectorAll<HTMLElement>('[data-video-export]')) {
+    const bitrate = demo.querySelector<HTMLElement>('[data-export-bitrate]');
+    if (!bitrate) continue;
+
+    const codecCombo = bindDemoCombo(demo, 'codec');
+    const speedCombo = bindDemoCombo(demo, 'speed');
+    const point = createDemoPointer(demo);
+
+    mountDemo(demo, 10_800, (elapsed) => {
+      const phase = elapsed >= encodeComplete ? 'complete'
+        : elapsed >= encodeStart ? 'encoding'
+        : elapsed >= bitrateSet ? 'configured'
+        : elapsed >= hardwareSelected ? 'hardware'
+        : 'setup';
+
+      if (demo.dataset.exportPhase !== phase) demo.dataset.exportPhase = phase;
+      demo.toggleAttribute('data-export-pressed', elapsed >= encodePressed && elapsed < encodeStart);
+      demo.toggleAttribute('data-bitrate-focused', elapsed >= bitrateFocus && elapsed < encodePressed);
+
+      const targetBitrate = elapsed >= bitrateSet ? '12' : '8';
+      if (bitrate.textContent !== targetBitrate) bitrate.textContent = targetBitrate;
+
+      const progress = demoProgress(elapsed, encodeStart, encodeComplete);
+      demo.style.setProperty('--video-export-progress', progress * 100 + '%');
+
+      codecCombo(elapsed >= codecSelected ? 1 : 0, elapsed >= codecOpen && elapsed < codecSelected, elapsed >= codecTarget ? 1 : 0);
+      speedCombo(elapsed >= speedSelected ? 7 : 3, elapsed >= speedOpen && elapsed < speedSelected, elapsed >= speedTarget ? 7 : 3);
+      const cue = pointerCues.find(({ start, end }) => elapsed >= start && elapsed < end);
+      point(cue?.target ?? null, cue !== undefined && elapsed >= cue.press && elapsed < cue.release);
+    });
+  }
+</script>
+
+<style>
+  .video-export-demo {
+    display: grid;
+    gap: 0.62rem;
+    padding: clamp(0.75rem, 1.5vw, 1rem);
+    container-type: inline-size;
+  }
+
+  .video-export-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 0.42rem 0.55rem;
+  }
+
+  .video-export-field {
+    display: grid;
+    gap: 0.2rem;
+    min-inline-size: 0;
+    color: var(--desktop-muted);
+    font-size: 0.71rem;
+  }
+
+  .video-export-field .desktop-demo-field {
+    min-block-size: 1.68rem;
+  }
+
+  .video-export-hardware {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-block-size: 1.65rem;
+    padding: 0.22rem 0.35rem;
+    border: 1px solid transparent;
+    border-radius: 0.25rem;
+  }
+
+  .video-export-checkbox {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 0.94rem;
+    block-size: 0.94rem;
+    border: 1px solid var(--desktop-muted);
+    border-radius: 0.21rem;
+    background: var(--desktop-surface);
+  }
+
+  [data-export-phase]:not([data-export-phase='setup']) .video-export-checkbox {
+    border-color: var(--desktop-selection);
+    background: var(--desktop-selection);
+    color: var(--desktop-surface);
+  }
+
+  [data-export-phase]:not([data-export-phase='setup']) .video-export-checkbox::before {
+    inline-size: 0.3rem;
+    block-size: 0.5rem;
+    border: solid currentColor;
+    border-width: 0 0.12rem 0.12rem 0;
+    transform: translateY(-0.05rem) rotate(45deg);
+    content: '';
+  }
+
+  [data-export-phase='hardware'] .video-export-hardware {
+    border-color: var(--desktop-selection);
+    background: var(--desktop-track-selected);
+  }
+
+  .video-export-bitrate {
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-bitrate-focused] .video-export-bitrate {
+    border-color: var(--desktop-selection);
+  }
+
+  .video-export-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .video-export-button {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 1.75rem;
+    padding: 0.24rem 0.58rem;
+    border: 1px solid var(--desktop-grid);
+    border-radius: 0.3rem;
+    background: var(--desktop-surface);
+  }
+
+  .video-export-button--primary {
+    border-color: var(--desktop-selection);
+    background: var(--desktop-selection);
+    color: var(--desktop-surface);
+    font-weight: 680;
+  }
+
+  [data-export-pressed] .video-export-button--primary {
+    box-shadow: 0 0 0 2px var(--desktop-track-selected);
+    transform: translateY(1px);
+  }
+
+  [data-export-phase='encoding'] .video-export-button--primary,
+  [data-export-phase]:not([data-export-phase='encoding']) .video-export-cancel {
+    opacity: 0.5;
+  }
+
+  .video-export-result {
+    display: grid;
+    gap: 0.35rem;
+    padding-block-start: 0.14rem;
+    visibility: hidden;
+  }
+
+  [data-export-phase='encoding'] .video-export-result,
+  [data-export-phase='complete'] .video-export-result {
+    visibility: visible;
+  }
+
+  .video-export-progress {
+    block-size: 0.4rem;
+    overflow: hidden;
+    border-radius: 1rem;
+    background: var(--desktop-grid);
+  }
+
+  .video-export-progress::before {
+    display: block;
+    inline-size: var(--video-export-progress, 100%);
+    block-size: 100%;
+    border-radius: inherit;
+    background: var(--desktop-selection);
+    content: '';
+  }
+
+  .video-export-status {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.15rem 0.5rem;
+    color: var(--desktop-muted);
+    font-size: 0.71rem;
+  }
+
+  .video-export-complete,
+  [data-export-phase='complete'] .video-export-encoding {
+    display: none;
+  }
+
+  [data-export-phase='complete'] .video-export-complete {
+    display: inline;
+    color: var(--desktop-text);
+    font-weight: 650;
+  }
+
+  .video-export-encoder {
+    overflow-wrap: anywhere;
+    font-family: ui-monospace, monospace;
+  }
+
+  @container (max-width: 13rem) {
+    .video-export-fields {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

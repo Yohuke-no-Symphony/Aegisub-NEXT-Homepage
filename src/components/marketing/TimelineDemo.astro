@@ -1,8 +1,11 @@
 ---
 import type { DemoControlsCopy, TimelineDemoCopy } from '../../lib/marketing-copy';
 import { withBase } from '../../lib/site';
-import { demoTimecode, lineEnd, lineStart, timelinePercent } from '../../lib/demo-timeline';
+import { demoTimecode, editedTimingClip, lineEnd, lineStart, timelineEnd, timelinePercent, timelineStart, timingClips, timingStill } from '../../lib/demo-timeline';
+import { dialogueStyles, referenceCanvas } from '../../lib/bilingual-demo';
+import DemoFootage from './DemoFootage.astro';
 import FeatureDemo from './FeatureDemo.astro';
+import DesktopTrackHeader from './DesktopTrackHeader.astro';
 
 interface Props {
   mode: 'timing' | 'snap';
@@ -14,16 +17,15 @@ const { mode, copy, controls } = Astro.props;
 const isSnap = mode === 'snap';
 const title = isSnap ? 'Koumori · ONNX' : copy.timeline;
 const ruler = [12, 14, 16, 18, 20, 22];
-const prior = { start: 14.85, end: 17.02, original: '結構言っちゃうんだけど', translation: '这话我还挺常说的' };
-const next = { start: 21.9, end: 23.7, original: 'なんかもし Nano が', translation: '可要是 Nano' };
-const sourceLine = 'なんか抑えきれなくて';
-const translation = '就是忍不住嘛';
-const darkScreenshot = withBase('/media/desktop-dark.webp');
-const lightScreenshot = withBase('/media/desktop-light.webp');
-const clipPosition = (start: number, end: number) => ({
-  '--clip-left': `${timelinePercent(start)}%`,
-  '--clip-width': `${timelinePercent(end) - timelinePercent(start)}%`,
-});
+const languages = ['zh', 'ja'] as const;
+// The graphs use the project's cached audio analysis for the 12–24 second ruler.
+const darkSpectrum = withBase('/media/timing-spectrum-dark.webp');
+const lightSpectrum = withBase('/media/timing-spectrum-light.webp');
+const waveform = withBase('/media/timing-waveform.png');
+const clipPosition = (start: number, end: number) => {
+  const left = timelinePercent(Math.max(timelineStart, start));
+  return { '--clip-left': left + '%', '--clip-width': timelinePercent(Math.min(timelineEnd, end)) - left + '%' };
+};
 ---
 
 <FeatureDemo title={title} {controls} description={isSnap ? copy.snapDescription : copy.timingDescription}>
@@ -31,8 +33,26 @@ const clipPosition = (start: number, end: number) => ({
     class="desktop-demo timeline-demo"
     data-timeline-demo={mode}
     data-status="complete"
-    style={{ '--timeline-image-dark': `url('${darkScreenshot}')`, '--timeline-image-light': `url('${lightScreenshot}')`, '--mark-start': `${timelinePercent(lineStart)}%`, '--mark-end': `${timelinePercent(lineEnd)}%` }}
+    style={{ '--timeline-image-dark': `url('${darkSpectrum}')`, '--timeline-image-light': `url('${lightSpectrum}')`,
+      '--waveform-mask': `url('${waveform}')`, '--mark-start': `${timelinePercent(lineStart)}%`, '--mark-end': `${timelinePercent(lineEnd)}%`,
+      '--timeline-playhead': timelinePercent(timingStill) + '%' }}
   >
+    <div class="timing-preview" aria-hidden="true">
+      <div class="timing-video-frame">
+        <DemoFootage poster="/media/bilingual-timing.webp" />
+        <div class="timing-captions">
+          {languages.map(lang => {
+            const style = dialogueStyles[lang === 'zh' ? 'zh-base' : 'ja-base'];
+            return <span data-timing-caption={lang} lang={lang === 'zh' ? 'zh-CN' : 'ja'}
+              style={{
+                '--caption-font': JSON.stringify(style.fontFamily), '--caption-size': style.fontSize / referenceCanvas.width * 100 + 'cqi',
+                '--caption-leading': style.lineHeight, '--caption-weight': style.bold ? 700 : 400, '--caption-fill': style.fill,
+                '--caption-outline': style.stroke, '--caption-stroke-width': style.strokeWidth * 2 / referenceCanvas.width * 100 + 'cqi',
+              }}>{editedTimingClip[lang]}</span>;
+          })}
+        </div>
+      </div>
+    </div>
     <div class="timeline-overview" aria-hidden="true">
       <span class="timeline-magnet"></span>
       <span class="timeline-overview-map"><span></span></span>
@@ -42,11 +62,11 @@ const clipPosition = (start: number, end: number) => ({
         <span></span>
         <span>{copy.spectrum}</span>
         <span>{copy.waveform}</span>
-        <span class="timeline-label-translated"><span class="timeline-track-name">{copy.translation}</span><span class="timeline-track-solo">S</span></span>
-        {!isSnap && <span><span class="timeline-track-name">{copy.original}</span><span class="timeline-track-solo">S</span></span>}
+        <DesktopTrackHeader name={copy.translation} selected />
+        {!isSnap && <DesktopTrackHeader name={copy.original} />}
       </div>
       <div class="timeline-canvas" data-timeline-canvas>
-        <div class="timeline-ruler">
+        <div class="timeline-ruler desktop-timeline-ruler">
           {ruler.map((tick) => (
             <span style={{ insetInlineStart: `${timelinePercent(tick)}%` }}>{demoTimecode(tick)}</span>
           ))}
@@ -54,24 +74,22 @@ const clipPosition = (start: number, end: number) => ({
         <div class="timeline-spectrum"></div>
         <div class="timeline-waveform"></div>
         <span class="timeline-range"></span>
-        <div class="timeline-track">
-          {!isSnap && <span class="timeline-clip" style={clipPosition(prior.start, prior.end)}>{prior.translation}</span>}
-          <span class="timeline-clip timeline-clip-active" data-timeline-clip style={clipPosition(lineStart, lineEnd)}>
-            <span class="timeline-clip-text">{translation}</span>
-          </span>
-          {!isSnap && <span class="timeline-clip" style={clipPosition(next.start, next.end)}>{next.translation}</span>}
-        </div>
-        {!isSnap && (
-          <div class="timeline-track timeline-track-original">
-            <span class="timeline-clip" style={clipPosition(prior.start, prior.end)}>{prior.original}</span>
-            <span class="timeline-clip timeline-clip-source" style={clipPosition(lineStart, lineEnd)}>{sourceLine}</span>
-            <span class="timeline-clip" style={clipPosition(next.start, next.end)}>{next.original}</span>
+        {(isSnap ? [languages[0]] : languages).map(lang => (
+          <div class="timeline-track">
+            {timingClips.map(clip => {
+              const active = lang === 'zh' && clip === editedTimingClip;
+              return <span class:list={['desktop-timeline-clip', 'timeline-clip', { 'timeline-clip-active': active }]}
+                data-timeline-clip={active || undefined} style={clipPosition(clip.start, clip.end)}>
+                <span class="timeline-clip-text">{clip[lang]}</span>
+              </span>;
+            })}
           </div>
-        )}
+        ))}
         <span class="timeline-marker timeline-marker-start"></span>
         <span class="timeline-marker timeline-marker-end"></span>
         <span class="timeline-snap-guide"></span>
-        <span class="timeline-cursor"></span>
+        <span class="timing-playhead"></span>
+        <span class="timeline-cursor desktop-demo-cursor"></span>
       </div>
     </div>
   </div>
@@ -79,22 +97,29 @@ const clipPosition = (start: number, end: number) => ({
 
 <script>
   import { demoProgress, interpolate, mountDemo } from '../../lib/demo-playback';
-  import { lineEnd, lineStart, timelineEnd, timelinePercent, timelineStart } from '../../lib/demo-timeline';
+  import { bindDemoFootage } from '../../lib/demo-footage';
+  import { editedTimingClip, lineEnd, lineStart, timelineEnd, timelinePercent, timelineStart, timingClips, timingStill } from '../../lib/demo-timeline';
 
   for (const demo of document.querySelectorAll<HTMLElement>('[data-timeline-demo]')) {
     const clip = demo.querySelector<HTMLElement>('[data-timeline-clip]');
     const canvas = demo.querySelector<HTMLElement>('[data-timeline-canvas]');
-    if (!clip || !canvas) continue;
+    const translation = demo.querySelector<HTMLElement>('[data-timing-caption="zh"]');
+    const original = demo.querySelector<HTMLElement>('[data-timing-caption="ja"]');
+    if (!clip || !canvas || !translation || !original) continue;
+    const footage = bindDemoFootage(demo);
 
     const isSnap = demo.dataset.timelineDemo === 'snap';
     const initialStart = isSnap ? lineStart : 18.16;
-    const initialEnd = isSnap ? 21.45 : 21.9;
+    const grabOffset = timingStill - initialStart;
+    const initialEnd = isSnap ? 18.93 : 19.92;
     const endAfterMove = initialEnd - (initialStart - lineStart);
     const moveFrom = 1200;
     const moveTo = 2650;
     const trimFrom = isSnap ? 1380 : 3700;
     const trimTo = isSnap ? 3000 : 5150;
-    const duration = trimTo + 1050;
+    const playbackFrom = trimTo + 650;
+    const playbackTo = playbackFrom + (lineEnd - lineStart) * 1000;
+    const duration = playbackTo + 650;
     const snapPixels = 8;
     const viewportDuration = timelineEnd - timelineStart;
     let snapTolerance = snapPixels * viewportDuration / Math.max(1, canvas.clientWidth);
@@ -132,29 +157,76 @@ const clipPosition = (start: number, end: number) => ({
       const guide = startCaught ? 'start' : endCaught ? 'end' : '';
       if (demo.dataset.snapGuide !== guide) demo.dataset.snapGuide = guide;
       demo.style.setProperty('--cursor-x', `${timelinePercent(cursor)}%`);
-      demo.style.setProperty('--cursor-y', `${interpolate(5, 10.3, approach)}rem`);
+      demo.style.setProperty('--cursor-approach', String(approach));
       demo.toggleAttribute('data-pressing', (!isSnap && elapsed >= 780 && elapsed < 1030) || moving || trimming);
       const hoveringEdge = approach === 1 && retarget > 0 && Math.abs(end - cursor) < snapTolerance;
       demo.toggleAttribute('data-resizing', trimming || (elapsed < trimFrom && hoveringEdge));
 
       const state = elapsed >= trimTo ? 'complete' : !isSnap && elapsed < 780 ? 'ready' : 'selected';
       if (demo.dataset.status !== state) demo.dataset.status = state;
-    });
+
+      const edgeApproach = isSnap ? demoProgress(elapsed, 780, trimFrom) : retarget;
+      const playing = elapsed >= playbackFrom && elapsed < playbackTo;
+      let time = interpolate(start + grabOffset, end, edgeApproach);
+      if (elapsed >= duration) time = timingStill;
+      else if (elapsed >= playbackFrom) time = Math.min(lineEnd - 0.001, lineStart + (elapsed - playbackFrom) / 1000);
+      footage.sync(time, playing);
+      demo.style.setProperty('--timeline-playhead', timelinePercent(time) + '%');
+
+      const source = timingClips.find(cue => cue.start <= time && time < cue.end);
+      const otherTranslation = source === editedTimingClip ? '' : source?.zh ?? '';
+      const zh = start <= time && time < end ? editedTimingClip.zh : otherTranslation;
+      const ja = source?.ja ?? '';
+      if (translation.textContent !== zh) translation.textContent = zh;
+      if (original.textContent !== ja) original.textContent = ja;
+    }, footage.pause);
   }
 </script>
 
 <style>
   .timeline-demo {
     --timeline-image: var(--timeline-image-light);
-    --start-color: light-dark(#168653, #75d4a4);
-    --end-color: light-dark(#ba3d50, #eb8795);
-    --clip-fill: light-dark(rgb(188 210 250 / 89%), rgb(69 104 220 / 72%));
-    --clip-inactive: light-dark(#dbe3ef, #2c3648);
-    --timeline-gutter: clamp(3.9rem, 18%, 6.2rem);
-    --ruler-size: 1.55rem;
+    container-type: inline-size;
+    --start-color: var(--desktop-clip-start);
+    --end-color: var(--desktop-clip-end);
+    --timeline-gutter: var(--desktop-header-width);
+    --ruler-size: var(--desktop-ruler-height);
+    --major-interval: calc(100% / 6);
     --spectrum-size: 4.4rem;
     --waveform-size: 3.05rem;
     --track-size: 2.5rem;
+    --track-row-height: var(--track-size);
+  }
+
+  .timing-preview {
+    display: grid;
+    place-items: center;
+    background: #0c0d10;
+    border-block-end: 1px solid var(--desktop-grid);
+  }
+
+  .timing-video-frame {
+    position: relative;
+    inline-size: min(100%, 21rem);
+    aspect-ratio: 16 / 9;
+    container-type: inline-size;
+    overflow: hidden;
+  }
+
+  .timing-captions {
+    position: absolute;
+    z-index: 1;
+    inset: auto 0.2rem 3%;
+    display: grid;
+    justify-items: center;
+  }
+
+  .timing-captions span {
+    color: var(--caption-fill);
+    font: var(--caption-weight) max(0.59rem, var(--caption-size)) / var(--caption-leading) var(--caption-font), var(--site-font);
+    -webkit-text-stroke: var(--caption-stroke-width) var(--caption-outline);
+    paint-order: stroke fill;
+    text-align: center;
   }
 
   :global(:root[data-theme='dark']) .timeline-demo {
@@ -242,26 +314,6 @@ const clipPosition = (start: number, end: number) => ({
     overflow-wrap: anywhere;
   }
 
-  .timeline-labels .timeline-label-translated {
-    background: var(--desktop-track-selected);
-  }
-
-  .timeline-track-name::before {
-    margin-inline-end: 0.21rem;
-    color: var(--desktop-muted);
-    content: '▸';
-  }
-
-  .timeline-track-solo {
-    flex: none;
-    margin-inline-start: auto;
-    padding-inline: 0.18rem;
-    border: 1px solid var(--desktop-grid);
-    border-radius: 0.18rem;
-    background: var(--desktop-track);
-    font-size: 0.62rem;
-  }
-
   .timeline-canvas {
     position: relative;
     isolation: isolate;
@@ -269,38 +321,36 @@ const clipPosition = (start: number, end: number) => ({
     background: repeating-linear-gradient(to right, var(--desktop-grid) 0 1px, transparent 1px calc(100% / 6)), var(--desktop-surface);
   }
 
-  .timeline-ruler {
-    position: relative;
-    height: var(--ruler-size);
-    color: var(--desktop-muted);
-    font-family: ui-monospace, monospace;
-    font-size: 0.68rem;
-    background: repeating-linear-gradient(to right, var(--desktop-grid) 0 1px, transparent 1px calc(100% / 24)) left bottom / 100% 4px no-repeat, var(--desktop-surface);
-  }
-
-  .timeline-ruler span {
-    position: absolute;
-    inset-block-start: 0.14rem;
-    margin-inline-start: 0.22rem;
-  }
-
-  .timeline-spectrum,
-  .timeline-waveform {
+  .timeline-spectrum, .timeline-waveform {
     border-block-end: 1px solid var(--desktop-grid);
-    background-image: var(--timeline-image);
-    background-repeat: no-repeat;
   }
 
   .timeline-spectrum {
     height: var(--spectrum-size);
-    background-size: 349.3% 1194%;
-    background-position: 51.89% 74.71%;
+    background: var(--timeline-image) center / 100% 100% no-repeat;
   }
 
   .timeline-waveform {
     height: var(--waveform-size);
-    background-size: 349.3% 1312.4%;
-    background-position: 51.89% 83.37%;
+    position: relative;
+  }
+
+  .timeline-waveform::after {
+    position: absolute;
+    inset: 0;
+    background: light-dark(#10294325, #79d5db25);
+    mask: var(--waveform-mask) center / 100% 100% no-repeat;
+    content: '';
+  }
+
+  .timing-playhead {
+    position: absolute;
+    z-index: 3;
+    inset-block: 0;
+    inset-inline-start: var(--timeline-playhead);
+    inline-size: 1px;
+    background: var(--desktop-playhead);
+    pointer-events: none;
   }
 
   .timeline-track {
@@ -310,31 +360,19 @@ const clipPosition = (start: number, end: number) => ({
   }
 
   .timeline-clip {
-    position: absolute;
     inset: 0.19rem auto 0.19rem var(--clip-left);
     width: var(--clip-width);
-    overflow: hidden;
-    align-content: center;
-    padding-inline: 0.32rem;
-    border: 1px solid var(--desktop-grid);
-    border-radius: 0.28rem;
-    background: var(--clip-inactive);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .timeline-clip-active {
     z-index: 2;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    border-color: var(--desktop-selection);
-    background: var(--clip-fill);
-    color: light-dark(#16263d, #fff);
   }
 
   [data-timeline-demo='timing'][data-status='ready'] .timeline-clip-active {
     border-color: var(--desktop-grid);
-    background: var(--clip-inactive);
+    background: var(--desktop-clip-inactive);
   }
 
   .timeline-clip-text {
@@ -394,34 +432,12 @@ const clipPosition = (start: number, end: number) => ({
   }
 
   .timeline-cursor {
-    position: absolute;
     z-index: 5;
-    inset: var(--cursor-y, 5rem) auto auto var(--cursor-x, 80%);
-    display: none;
-    inline-size: 1rem;
-    block-size: 1.2rem;
-    pointer-events: none;
-    filter: drop-shadow(0 1px 2px #000);
-  }
-
-  :global([data-playback='playing']) .timeline-cursor {
-    display: block;
+    inset: calc(var(--ruler-size) + var(--spectrum-size) * 0.5 + (var(--spectrum-size) * 0.5 + var(--waveform-size) + var(--track-size) * 0.45) * var(--cursor-approach, 1)) auto auto var(--cursor-x, 80%);
   }
 
   [data-status='complete'] .timeline-cursor {
     opacity: 0;
-  }
-
-  .timeline-cursor::before,
-  .timeline-cursor::after {
-    position: absolute;
-    content: '';
-  }
-
-  .timeline-cursor::before {
-    inset: 0;
-    background: #fff;
-    clip-path: polygon(0 0, 100% 64%, 60% 68%, 75% 96%, 52% 100%, 36% 73%, 10% 96%);
   }
 
   [data-resizing] .timeline-cursor {
@@ -434,23 +450,16 @@ const clipPosition = (start: number, end: number) => ({
     clip-path: polygon(0 50%, 29% 0, 29% 40%, 71% 40%, 71% 0, 100% 50%, 71% 100%, 71% 60%, 29% 60%, 29% 100%);
   }
 
-  [data-pressing]:not([data-resizing]) .timeline-cursor::after {
-    inset: -0.44rem auto auto -0.44rem;
-    inline-size: 0.9rem;
-    block-size: 0.9rem;
-    border: 1px solid #e0e8ff;
-    border-radius: 50%;
-    background: #93aeff49;
+  @container (max-width: 25rem) {
+    .timing-video-frame {
+      inline-size: min(100%, 17rem);
+    }
   }
 
   @media (max-width: 30rem) {
     .timeline-labels > span {
       padding-inline: 0.3rem;
       font-size: 0.64rem;
-    }
-
-    .timeline-track-solo {
-      display: none;
     }
 
     .timeline-ruler span:nth-child(even) {

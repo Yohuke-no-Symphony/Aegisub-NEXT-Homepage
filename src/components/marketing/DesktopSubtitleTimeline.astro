@@ -1,0 +1,109 @@
+---
+import { chineseTrack } from '../../lib/bilingual-demo';
+import { demoTimecode } from '../../lib/demo-timeline';
+import DesktopTrackHeader from './DesktopTrackHeader.astro';
+
+interface Props {
+  title: string;
+  start: number;
+  end: number;
+  clips: readonly { start: number; end: number; zh: string; ja: string }[];
+  selectedClip?: number;
+  trackPreset?: string;
+  seekTarget?: boolean;
+}
+
+const { title, start, end, clips, selectedClip, trackPreset, seekTarget } = Astro.props;
+const duration = end - start;
+const majorStep = 2;
+const ticks: number[] = [];
+for (let tick = Math.ceil(start / majorStep) * majorStep; tick < end; tick += majorStep) ticks.push(tick);
+const offset = (time: number) => 100 * Math.max(0, Math.min(1, (time - start) / duration)) + '%';
+const visibleClips = clips.map((clip, index) => ({ clip, index,
+  style: { '--clip-left': offset(clip.start), '--clip-right': offset(clip.end) },
+})).filter(({ clip }) => clip.end > start && clip.start < end);
+const tracks = [{ key: 'zh', name: chineseTrack.name }, { key: 'ja', name: '日文' }] as const;
+---
+
+<div class="subtitle-timeline" style={{ '--major-interval': majorStep / duration * 100 + '%', '--first-tick': offset(ticks[0]) }}>
+  <p class="desktop-demo-heading">{title}</p>
+  <div class="timeline-body">
+    <div class="ruler-corner"></div>
+    <div class="desktop-timeline-ruler">
+      {ticks.map((tick) => <span style={{ left: offset(tick) }}>{demoTimecode(tick)}</span>)}
+    </div>
+    {tracks.map(({ key, name }) => (
+      <>
+        <DesktopTrackHeader {name} selected={key === 'zh'} preset={key === 'zh' ? trackPreset : undefined}
+          target={key === 'zh' && trackPreset ? 'chinese-track' : undefined}>
+          {key === 'zh' && <slot />}
+        </DesktopTrackHeader>
+        <div class="subtitle-lane">
+          {visibleClips.map(({ clip, index, style }) => (
+            <span class="desktop-timeline-clip" {style}
+              lang={key === 'zh' ? 'zh-CN' : 'ja'}
+              data-timeline-clip={key === 'zh' ? index : undefined}
+              data-selected={key === 'zh' && index === selectedClip || undefined}
+              data-pointer-target={key === 'zh' && trackPreset ? 'track-clip-' + index : undefined}
+            >{clip[key]}</span>
+          ))}
+        </div>
+      </>
+    ))}
+    <div class="timeline-overlay">
+      {visibleClips.map(({ clip, index, style }) => (
+        <span class="timeline-range" {style} data-timeline-range={index} data-selected={index === selectedClip || undefined}
+          data-start-visible={clip.start >= start || undefined} data-end-visible={clip.end < end || undefined}></span>
+      ))}
+      <span class="timeline-playhead"></span>
+      {seekTarget && <span class="timeline-seek-target" data-pointer-target="playhead"></span>}
+    </div>
+  </div>
+</div>
+
+<style>
+  .subtitle-timeline { container-type: inline-size; }
+  .timeline-body {
+    --track-header-width: var(--desktop-header-width);
+    --track-row-height: 1.8rem;
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--track-header-width) minmax(0, 1fr);
+    background: var(--desktop-surface);
+    border-block-start: 1px solid var(--desktop-grid);
+  }
+  .ruler-corner { border-inline-end: 1px solid var(--desktop-grid); }
+  .subtitle-lane {
+    position: relative;
+    min-inline-size: 0;
+    overflow: hidden;
+    border-block-end: 1px solid var(--desktop-grid);
+    background: repeating-linear-gradient(to right, var(--desktop-grid) 0 1px, transparent 1px var(--major-interval)) var(--first-tick) 0;
+  }
+  .subtitle-lane .desktop-timeline-clip {
+    top: 0.13rem;
+    left: var(--clip-left);
+    right: calc(100% - var(--clip-right));
+    height: calc(var(--track-row-height) - 0.29rem);
+  }
+  .timeline-overlay {
+    position: absolute;
+    inset: 0 0 0 var(--track-header-width);
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .timeline-range[data-selected] {
+    position: absolute;
+    inset: var(--desktop-ruler-height) calc(100% - var(--clip-right)) 0 var(--clip-left);
+  }
+  .timeline-range[data-selected][data-start-visible] { border-inline-start: 1px solid var(--desktop-clip-start); }
+  .timeline-range[data-selected][data-end-visible] { border-inline-end: 1px solid var(--desktop-clip-end); }
+  .timeline-playhead, .timeline-seek-target {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--timeline-playhead);
+    inline-size: 1px;
+  }
+  .timeline-playhead { background: var(--desktop-playhead); }
+  .timeline-seek-target { block-size: var(--desktop-ruler-height); }
+</style>

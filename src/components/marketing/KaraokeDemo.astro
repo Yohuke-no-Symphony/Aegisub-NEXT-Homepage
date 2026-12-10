@@ -1,0 +1,336 @@
+---
+import type { DemoControlsCopy, KaraokeDemoCopy } from '../../lib/marketing-copy';
+import FeatureDemo from './FeatureDemo.astro';
+
+interface Props {
+  copy: KaraokeDemoCopy;
+  controls: DemoControlsCopy;
+}
+
+interface TimingGroup {
+  text: string;
+  start: number;
+  end: number;
+  editedEnd?: number;
+  wordBreak?: boolean;
+}
+
+const { copy, controls } = Astro.props;
+// The lyric is from 夜更けの旋律. Times are relative to this demonstration line.
+const groups: TimingGroup[] = [
+  { text: '永い', start: 0, end: 760 },
+  { text: '永い', start: 760, end: 1480 },
+  { text: '夜', start: 1480, end: 2040, editedEnd: 2520 },
+  { text: '超えて', start: 2640, end: 3680, wordBreak: true },
+  { text: 'きたよ', start: 3680, end: 4800 },
+];
+const firstGroup = groups[0];
+const letters = Array.from(new Intl.Segmenter('ja', { granularity: 'grapheme' }).segment(firstGroup.text), ({ segment }) => segment);
+const splitDuration = (firstGroup.end - firstGroup.start) / letters.length;
+const splitGroups = letters.map((text, index) => ({
+  text, start: firstGroup.start + index * splitDuration, end: firstGroup.start + (index + 1) * splitDuration,
+}));
+const axisGroups: Array<TimingGroup & { split: boolean; target?: string }> = [
+  ...groups.map((group, index) => ({ ...group, split: false, target: index === 0 ? 'whole-group' : undefined })),
+  ...splitGroups.map((group, index) => ({ ...group, split: true, target: `split-group-${index}` })),
+];
+const duration = groups[groups.length - 1].end;
+const stillTime = 3120;
+const percent = (time: number) => time / duration * 100 + '%';
+const splitDurations = splitGroups.map(({ start, end }) => ((end - start) / 1000).toFixed(2)).join(' + ') + ' s';
+
+// Toolbar paths match the desktop Material Design Icons. Apache-2.0 text is in public/licenses/material-symbols.txt.
+// https://pictogrammers.com/library/mdi/icon/call-split/
+// https://pictogrammers.com/library/mdi/icon/call-merge/
+const editActions = [
+  { target: 'split', label: copy.split, path: 'M14,4L16.29,6.29L13.41,9.17L14.83,10.59L17.71,7.71L20,10V4M10,4H4V10L6.29,7.71L11,12.41V20H13V11.59L7.71,6.29' },
+  { target: 'merge', label: copy.merge, path: 'M17,20.41L18.41,19L15,15.59L13.59,17M7.5,8H11V13.59L5.59,19L7,20.41L13,14.41V8H16.5L12,3.5' },
+];
+---
+
+<FeatureDemo title={copy.title} {controls} description={copy.description}>
+  <div class="desktop-demo karaoke-demo" data-karaoke-demo data-duration={duration} data-still-time={stillTime} aria-hidden="true">
+    <p class="desktop-demo-heading">{copy.preview}</p>
+    <div class="karaoke-screen">
+      <div class="karaoke-lyric" lang="ja">
+        {groups.map(({ text, start, end, editedEnd, wordBreak }) => (
+          <span class:list={['karaoke-word', { 'karaoke-word-break': wordBreak }]} data-lyric data-start={start} data-end={end}
+            data-edited-end={editedEnd} style={{ '--sweep': Math.min(1, Math.max(0, (stillTime - start) / ((editedEnd ?? end) - start))) * 100 + '%' }}
+          >{text}<span class="karaoke-ink">{text}</span></span>
+        ))}
+      </div>
+    </div>
+    <div class="karaoke-editor">
+      <div class="desktop-demo-heading karaoke-toolbar">
+        <span>{copy.axis}</span>
+        <div class="karaoke-actions">
+          <span class="karaoke-tool karaoke-play" data-pointer-target="play"><i></i></span>
+          {editActions.map(({ target, label, path }) => (
+            <span class="karaoke-tool karaoke-edit-tool" data-pointer-target={target}>
+              <svg viewBox="0 0 24 24" fill="currentColor" focusable="false"><path d={path} /></svg>
+              <span class="karaoke-action-label">{label}</span>
+            </span>
+          ))}
+        </div>
+      </div>
+      <div class="karaoke-axis" lang="ja">
+        <div class="karaoke-track">
+          {axisGroups.map(({ text, start, end, target, split, editedEnd }) => (
+            <div class="karaoke-group" data-pointer-target={target} data-split-group={split || undefined}
+              data-edited-group={editedEnd !== undefined || undefined} hidden={split}
+              style={{ left: percent(start), width: percent((editedEnd ?? end) - start) }}>
+              <span>{text}</span>
+              {editedEnd !== undefined && <><i data-pointer-target="edge" data-pointer-track></i><small data-drag-duration hidden></small></>}
+              {target === 'split-group-1' && <kbd class="karaoke-duration" data-range-modifier hidden>Shift</kbd>}
+            </div>
+          ))}
+          <span class="karaoke-empty" data-pointer-target="clear"></span>
+          <small class="karaoke-duration karaoke-split-duration" data-split-duration hidden>{splitDurations}</small>
+        </div>
+        <div class="karaoke-ruler">{[0, 1, 2, 3, 4].map((seconds) => <span style={{ left: percent(seconds * 1000) }}>{seconds} s</span>)}</div>
+      </div>
+    </div>
+  </div>
+</FeatureDemo>
+
+<script>
+  import { createDemoPointer } from '../../lib/demo-interactions';
+  import { demoProgress, interpolate, mountDemo } from '../../lib/demo-playback';
+
+  const gestures = {
+    selectGroup: { target: 'whole-group', move: 120, down: 530, up: 700 },
+    split: { target: 'split', move: 980, down: 1400, up: 1570 },
+    selectRange: { target: 'split-group-1', move: 2710, down: 3160, up: 3330 },
+    merge: { target: 'merge', move: 3730, down: 4200, up: 4370 },
+    drag: { target: 'edge', move: 5730, down: 6200, up: 7340 },
+    clear: { target: 'clear', move: 7660, down: 8100, up: 8270 },
+    play: { target: 'play', move: 8470, down: 8900, up: 9070 },
+  };
+  const actions = Object.values(gestures);
+
+  for (const scene of document.querySelectorAll<HTMLElement>('[data-karaoke-demo]')) {
+    const lyrics = Array.from(scene.querySelectorAll<HTMLElement>('[data-lyric]'), (element) => ({
+      element,
+      start: Number(element.dataset.start),
+      end: Number(element.dataset.end),
+      editedEnd: Number(element.dataset.editedEnd ?? element.dataset.end),
+    }));
+    const originalGroup = scene.querySelector<HTMLElement>('[data-pointer-target="whole-group"]')!;
+    const splitGroups = Array.from(scene.querySelectorAll<HTMLElement>('[data-split-group]'));
+    const editedGroup = scene.querySelector<HTMLElement>('[data-edited-group]')!;
+    const edited = lyrics.find((group) => group.editedEnd !== group.end)!;
+    const dragLabel = scene.querySelector<HTMLElement>('[data-drag-duration]')!;
+    const splitLabel = scene.querySelector<HTMLElement>('[data-split-duration]')!;
+    const modifier = scene.querySelector<HTMLElement>('[data-range-modifier]')!;
+    const duration = Number(scene.dataset.duration);
+    const stillTime = Number(scene.dataset.stillTime);
+    const pointer = createDemoPointer(scene);
+    const cycle = gestures.play.up + duration + 900;
+
+    mountDemo(scene, cycle, (elapsed) => {
+      const action = actions.findLast(({ move }) => elapsed >= move);
+      const pressed = action !== undefined && elapsed >= action.down && elapsed < action.up;
+      const split = elapsed >= gestures.split.up && elapsed < gestures.merge.up;
+      const rangeSelected = split && elapsed >= gestures.selectRange.up;
+      const originalSelected = !split && elapsed >= gestures.selectGroup.up && elapsed < gestures.drag.down;
+      const useModifier = action === gestures.selectRange && elapsed < gestures.selectRange.up + 180;
+
+      originalGroup.hidden = split;
+      originalGroup.toggleAttribute('data-selected', originalSelected);
+      for (const [index, piece] of splitGroups.entries()) {
+        piece.hidden = !split;
+        piece.toggleAttribute('data-selected', split && (index === 0 || rangeSelected));
+      }
+      splitLabel.hidden = !split || useModifier;
+      modifier.hidden = !useModifier;
+      scene.toggleAttribute('data-split-enabled', originalSelected);
+      scene.toggleAttribute('data-merge-enabled', rangeSelected);
+      scene.toggleAttribute('data-show-split-label', action === gestures.split && elapsed < gestures.split.up + 400);
+      scene.toggleAttribute('data-show-merge-label', action === gestures.merge && elapsed < gestures.merge.up + 460);
+
+      const drag = demoProgress(elapsed, gestures.drag.down + 100, gestures.drag.up - 120);
+      const editedEnd = Math.round(interpolate(edited.end, edited.editedEnd, drag) / 10) * 10;
+      editedGroup.style.width = (editedEnd - edited.start) / duration * 100 + '%';
+      editedGroup.toggleAttribute('data-selected', elapsed >= gestures.drag.down && elapsed < gestures.clear.up);
+      const dragging = pressed && action === gestures.drag;
+      dragLabel.hidden = !dragging;
+      if (dragging) dragLabel.textContent = ((editedEnd - edited.start) / 1000).toFixed(2) + ' s';
+
+      const time = elapsed === cycle ? stillTime : Math.min(duration, Math.max(0, elapsed - gestures.play.up));
+      scene.toggleAttribute('data-playing', elapsed < cycle && time > 0 && time < duration);
+      for (const group of lyrics) {
+        const progress = demoProgress(time, group.start, group === edited ? editedEnd : group.end);
+        group.element.style.setProperty('--sweep', progress * 100 + '%');
+      }
+      const lettingResultSettle = elapsed >= gestures.merge.up + 160 && elapsed < gestures.drag.move;
+      pointer(elapsed >= gestures.play.up + 120 || lettingResultSettle ? null : action?.target ?? null, pressed);
+    });
+  }
+</script>
+
+<style>
+  .karaoke-demo { container-type: inline-size; }
+
+  .karaoke-screen {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 7;
+    background: #101218;
+  }
+
+  .karaoke-lyric {
+    display: flex;
+    justify-content: center;
+    color: #b8becd;
+    font: 700 clamp(1rem, 5.1cqw, 2.1rem)/1.5 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+    white-space: nowrap;
+  }
+
+  .karaoke-word { position: relative; }
+  .karaoke-word-break { margin-inline-start: 0.34em; }
+
+  .karaoke-ink {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(0 calc(100% - var(--sweep)) 0 0);
+    color: #ffd777;
+  }
+
+  .karaoke-editor { border-block-start: 1px solid var(--desktop-grid); }
+  .karaoke-toolbar { flex-wrap: wrap; }
+
+  .karaoke-actions {
+    display: flex;
+    gap: 0.32rem;
+    margin-inline-start: auto;
+  }
+
+  .karaoke-tool {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 1.75rem;
+    block-size: 1.6rem;
+    border: 1px solid var(--desktop-grid);
+    border-radius: 0.22rem;
+    background: var(--desktop-surface);
+    color: var(--desktop-text);
+  }
+
+  .karaoke-tool svg {
+    inline-size: 0.91rem;
+    block-size: 0.91rem;
+  }
+
+  .karaoke-demo:not([data-split-enabled]) [data-pointer-target='split'] svg,
+  .karaoke-demo:not([data-merge-enabled]) [data-pointer-target='merge'] svg {
+    opacity: 0.46;
+  }
+
+  [data-show-split-label] [data-pointer-target='split'],
+  [data-show-merge-label] [data-pointer-target='merge'] {
+    border-color: var(--desktop-selection);
+  }
+
+  .karaoke-action-label {
+    position: absolute;
+    z-index: 1;
+    inset-block-end: calc(100% + 0.23rem);
+    inset-inline-end: 0;
+    inline-size: max-content;
+    max-inline-size: 70cqi;
+    padding: 0.2rem 0.42rem;
+    border: 1px solid var(--desktop-grid);
+    border-radius: 0.25rem;
+    visibility: hidden;
+    background: var(--desktop-panel);
+    color: var(--desktop-text);
+    font-size: 0.72rem;
+  }
+
+  [data-show-split-label] [data-pointer-target='split'] .karaoke-action-label,
+  [data-show-merge-label] [data-pointer-target='merge'] .karaoke-action-label {
+    visibility: visible;
+  }
+
+  .karaoke-play i {
+    inline-size: 0.62rem;
+    block-size: 0.7rem;
+    background: var(--desktop-text);
+    clip-path: polygon(10% 0, 100% 50%, 10% 100%);
+  }
+
+  [data-playing] .karaoke-play i {
+    clip-path: polygon(0 0, 34% 0, 34% 100%, 0 100%, 0 0, 66% 0, 100% 0, 100% 100%, 66% 100%, 66% 0);
+  }
+
+  .karaoke-axis {
+    padding: 1.15rem 0.65rem 0.45rem;
+    background: var(--desktop-surface);
+  }
+
+  .karaoke-track {
+    position: relative;
+    height: 2.65rem;
+    border-inline: 1px solid indianred;
+    background: var(--desktop-track);
+  }
+
+  .karaoke-group {
+    position: absolute;
+    top: 0.25rem;
+    display: grid;
+    place-items: center;
+    height: 1.55rem;
+    border: 1px solid #808080;
+    background: #58717d;
+    color: white;
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  .karaoke-group[hidden] { display: none; }
+  .karaoke-group[data-selected] { border: 2px solid dodgerblue; background: #496ca9; }
+
+  .karaoke-group::before,
+  .karaoke-group::after {
+    position: absolute;
+    inset-block: 0.22rem;
+    inline-size: 1px;
+    background: #fff;
+    content: '';
+  }
+
+  .karaoke-group::before { left: 0.15rem; }
+  .karaoke-group::after { right: 0.15rem; }
+  [data-pointer-target='edge'] { position: absolute; inset: 0 0 auto auto; width: 0.35rem; height: 100%; }
+  .karaoke-empty { position: absolute; bottom: 0; left: 52%; width: 6%; height: 0.65rem; }
+
+  [data-drag-duration],
+  .karaoke-duration {
+    position: absolute;
+    padding: 0 0.27rem;
+    border-radius: 0.16rem;
+    color: var(--desktop-text);
+    background: var(--desktop-panel);
+    font-size: 0.65rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  [data-drag-duration] {
+    right: 0;
+    bottom: calc(100% + 0.2rem);
+  }
+
+  .karaoke-duration { inset: auto auto calc(100% + 0.08rem) 0; }
+
+  .karaoke-ruler { position: relative; height: 1.35rem; color: var(--desktop-muted); }
+  .karaoke-ruler span { position: absolute; padding: 0.16rem 0 0 0.14rem; font-size: 0.65rem; }
+  .karaoke-ruler span::before { position: absolute; inset: 0 auto auto 0; height: 3px; border-left: 1px solid; content: ''; }
+
+  @container (max-width: 24rem) {
+    .karaoke-group[data-split-group]::before { left: 0.06rem; }
+    .karaoke-group[data-split-group]::after { right: 0.06rem; }
+  }
+</style>

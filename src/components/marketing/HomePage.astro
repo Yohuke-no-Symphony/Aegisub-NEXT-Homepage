@@ -6,11 +6,16 @@ import '../../styles/marketing.css';
 import '../../styles/desktop-demo.css';
 import DemoPlayer from './DemoPlayer.astro';
 import EffectDslDemo from './EffectDslDemo.astro';
+import EffectLibraryDemo from './EffectLibraryDemo.astro';
 import HomeDevices from './HomeDevices.astro';
 import HomeFeature from './HomeFeature.astro';
+import KaraokeDemo from './KaraokeDemo.astro';
+import LivePreviewDemo from './LivePreviewDemo.astro';
 import McpDemo from './McpDemo.astro';
+import StyleDefinitionDemo from './StyleDefinitionDemo.astro';
 import StyleDemo from './StyleDemo.astro';
 import TimelineDemo from './TimelineDemo.astro';
+import VideoExportDemo from './VideoExportDemo.astro';
 
 interface Props {
   locale: Locale;
@@ -69,11 +74,27 @@ const trainingStats = [
         <a class="model-training-source" href={modelDocs + '/model-history.md#L99-L120'}>{training.source}</a>
       </section>
     </HomeFeature>
+    <HomeFeature id="karaoke" feature={copy.features.karaoke}>
+      <KaraokeDemo copy={copy.karaokeDemo} controls={copy.demoControls} />
+    </HomeFeature>
+    <HomeFeature id="style-definition" feature={copy.features.styleDefinition}>
+      <StyleDefinitionDemo copy={copy.styleDefinitionDemo} controls={copy.demoControls}
+        previewTitle={copy.livePreviewDemo.title} timelineTitle={copy.timelineDemo.timeline} />
+    </HomeFeature>
     <HomeFeature id="styles" feature={copy.features.styling}>
       <StyleDemo copy={copy.styleDemo} controls={copy.demoControls} />
     </HomeFeature>
     <HomeFeature id="effect-dsl" feature={copy.features.dsl}>
       <EffectDslDemo copy={copy.dslDemo} controls={copy.demoControls} />
+    </HomeFeature>
+    <HomeFeature id="effect-library" feature={copy.features.effectLibrary}>
+      <EffectLibraryDemo copy={copy.effectLibraryDemo} controls={copy.demoControls} />
+    </HomeFeature>
+    <HomeFeature id="live-preview" feature={copy.features.livePreview}>
+      <LivePreviewDemo copy={copy.livePreviewDemo} controls={copy.demoControls} />
+    </HomeFeature>
+    <HomeFeature id="video-export" feature={copy.features.videoExport}>
+      <VideoExportDemo copy={copy.videoExportDemo} controls={copy.demoControls} />
     </HomeFeature>
     <HomeFeature id="local-mcp" feature={copy.features.mcp}>
       <McpDemo copy={copy.mcpDemo} controls={copy.demoControls} timelineTitle={copy.timelineDemo.timeline} />
@@ -114,6 +135,7 @@ const trainingStats = [
 
 <style>
   .model-training {
+    container-type: inline-size;
     margin-block-start: 1.55rem;
     padding-block-start: 1rem;
     border-block-start: 1px solid var(--line);
@@ -141,9 +163,9 @@ const trainingStats = [
   }
 
   .model-training-stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.8rem), 1fr));
-    gap: 0.9rem;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.85rem;
     margin: 0.8rem 0 0.7rem;
   }
 
@@ -172,5 +194,18 @@ const trainingStats = [
   .model-training-unit {
     font-size: 0.7em;
     font-weight: 550;
+  }
+
+  @container (max-width: 18rem) {
+    .model-training-stats {
+      flex-direction: column;
+    }
+
+    .model-training-stats > div {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: baseline;
+      gap: 0.75rem;
+    }
   }
 </style>

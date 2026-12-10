@@ -1,0 +1,223 @@
+---
+import { chineseTrack, dialogueClips } from '../../lib/bilingual-demo';
+import type { StyleDefinitionDemoCopy } from '../../lib/marketing-copy';
+
+interface Props {
+  copy: StyleDefinitionDemoCopy;
+}
+
+const { copy } = Astro.props;
+const commands = copy.trackCommands;
+const groups = [
+  ['add', 'rename', 'delete'],
+  ['moveUp', 'moveDown', 'collapse', 'hide'],
+] as const;
+const [baseClip, , punchClip] = dialogueClips;
+const presets = [baseClip.zhStyle, punchClip.zhStyle];
+const message = copy.trackStyleMessage
+  .replace('{0}', chineseTrack.name)
+  .replace('{1}', punchClip.zhStyle)
+  .replace('{2}', String(chineseTrack.subtitleCount));
+
+// Material Design Icons used by the desktop WorkbenchIcon mappings.
+const paths = {
+  add: 'M3 16H10V14H3M18 14V10H16V14H12V16H16V20H18V16H22V14M14 6H3V8H14M14 10H3V12H14V10Z',
+  rename: 'M3 6V8H14V6H3M3 10V12H14V10H3M20 10.1C19.9 10.1 19.7 10.2 19.6 10.3L18.6 11.3L20.7 13.4L21.7 12.4C21.9 12.2 21.9 11.8 21.7 11.6L20.4 10.3C20.3 10.2 20.2 10.1 20 10.1M18.1 11.9L12 17.9V20H14.1L20.2 13.9L18.1 11.9M3 14V16H10V14H3Z',
+  delete: 'M14 10H3V12H14V10M14 6H3V8H14V6M3 16H10V14H3V16M14.4 22L17 19.4L19.6 22L21 20.6L18.4 18L21 15.4L19.6 14L17 16.6L14.4 14L13 15.4L15.6 18L13 20.6L14.4 22Z',
+  moveUp: 'M7.41,15.41L12,10.83L16.59,15.41L18,14L12,8L6,14L7.41,15.41Z',
+  moveDown: 'M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z',
+  collapse: 'M4,12H20V14H4V12M4,9H20V11H4V9M16,4L12,8L8,4H11V1H13V4H16M8,19L12,15L16,19H13V22H11V19H8Z',
+  hide: 'M2,5.27L3.28,4L20,20.72L18.73,22L15.65,18.92C14.5,19.3 13.28,19.5 12,19.5C7,19.5 2.73,16.39 1,12C1.69,10.24 2.79,8.69 4.19,7.46L2,5.27M12,9A3,3 0 0,1 15,12C15,12.35 14.94,12.69 14.83,13L11,9.17C11.31,9.06 11.65,9 12,9M12,4.5C17,4.5 21.27,7.61 23,12C22.18,14.08 20.79,15.88 19,17.19L17.58,15.76C18.94,14.82 20.06,13.54 20.82,12C19.17,8.64 15.76,6.5 12,6.5C10.91,6.5 9.84,6.68 8.84,7L7.3,5.47C8.74,4.85 10.33,4.5 12,4.5M3.18,12C4.83,15.36 8.24,17.5 12,17.5C12.69,17.5 13.37,17.43 14,17.29L11.72,15C10.29,14.85 9.15,13.71 9,12.28L5.6,8.87C4.61,9.72 3.78,10.78 3.18,12Z',
+  style: 'M18.5,4L19.66,8.35L18.7,8.61C18.25,7.74 17.79,6.87 17.26,6.43C16.73,6 16.11,6 15.5,6H13V16.5C13,17 13,17.5 13.33,17.75C13.67,18 14.33,18 15,18V19H9V18C9.67,18 10.33,18 10.67,17.75C11,17.5 11,17 11,16.5V6H8.5C7.89,6 7.27,6 6.74,6.43C6.21,6.87 5.75,7.74 5.3,8.61L4.34,8.35L5.5,4H18.5Z',
+  autoApply: 'M7.5,5.6L5,7L6.4,4.5L5,2L7.5,3.4L10,2L8.6,4.5L10,7L7.5,5.6M19.5,15.4L22,14L20.6,16.5L22,19L19.5,17.6L17,19L18.4,16.5L17,14L19.5,15.4M22,2L20.6,4.5L22,7L19.5,5.6L17,7L18.4,4.5L17,2L19.5,3.4L22,2M13.34,12.78L15.78,10.34L13.66,8.22L11.22,10.66L13.34,12.78M14.37,7.29L16.71,9.63C17.1,10 17.1,10.65 16.71,11.04L5.04,22.71C4.65,23.1 4,23.1 3.63,22.71L1.29,20.37C0.9,20 0.9,19.35 1.29,18.96L12.96,7.29C13.35,6.9 14,6.9 14.37,7.29Z',
+  applyPreset: 'M18,4V3A1,1 0 0,0 17,2H5A1,1 0 0,0 4,3V7A1,1 0 0,0 5,8H17A1,1 0 0,0 18,7V6H19V10H9V21A1,1 0 0,0 10,22H12A1,1 0 0,0 13,21V12H21V4H18Z',
+};
+---
+
+<div class="track-context">
+  {groups.map(group => (
+    <>
+      {group.map(command => (
+        <div class="menu-row" data-disabled={command === 'moveUp' ? '' : undefined}>
+          <svg viewBox="0 0 24 24"><path d={paths[command]} /></svg>
+          <span>{commands[command]}</span>
+        </div>
+      ))}
+      <div class="menu-divider"></div>
+    </>
+  ))}
+  <div class="preset-parent">
+    <div class="menu-row preset-trigger" data-pointer-target="track-style-menu">
+      <svg viewBox="0 0 24 24"><path d={paths.style} /></svg>
+      <span>{copy.trackStyle}</span>
+      <i class="flyout-arrow"></i>
+    </div>
+    <div class="preset-flyout">
+      {presets.map(preset => (
+        <div class="menu-row" data-pointer-target={preset === punchClip.zhStyle ? 'track-punch' : undefined}>
+          <svg viewBox="0 0 24 24"><path d={paths.applyPreset} /></svg>
+          <span>{preset}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+  <div class="menu-row">
+    <svg viewBox="0 0 24 24"><path d={paths.autoApply} /></svg>
+    <span>{commands.autoApply}</span>
+    <i class="toggle-box"></i>
+  </div>
+</div>
+<div class="track-confirm">
+  <div class="confirm-title">{copy.trackStylePrompt}</div>
+  <div class="confirm-body">
+    <p>{message}</p>
+    <div class="confirm-buttons">
+      <span>{copy.trackCancel}</span>
+      <span class="default-choice">{copy.futureOnly}</span>
+      <span data-pointer-target="replace-track">{copy.updateExisting}</span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .track-context,
+  .preset-flyout,
+  .track-confirm {
+    position: absolute;
+    z-index: 8;
+    visibility: hidden;
+    border: 1px solid var(--desktop-grid);
+    border-radius: 0.32rem;
+    background: var(--desktop-panel);
+    color: var(--desktop-text);
+    box-shadow: 0 0.22rem 0.7rem #0004;
+    font-size: clamp(0.62rem, 2.1cqi, 0.75rem);
+    font-weight: 400;
+    line-height: 1.23;
+    pointer-events: none;
+    text-align: start;
+  }
+
+  .track-context,
+  .preset-flyout {
+    inline-size: max-content;
+    padding: 0.19em;
+  }
+
+  .track-context {
+    inset-inline-start: min(24%, 0.85rem);
+    inset-block-end: 46%;
+    max-inline-size: min(18rem, 64cqi);
+  }
+
+  .menu-row {
+    display: grid;
+    grid-template-columns: 1.15em minmax(0, 1fr) 0.8em;
+    align-items: center;
+    gap: 0.46em;
+    min-block-size: 1.64em;
+    padding: 0.17em 0.48em;
+    border-radius: 0.18rem;
+  }
+
+  .menu-row svg {
+    display: block;
+    inline-size: 1.15em;
+    block-size: 1.15em;
+    fill: currentColor;
+  }
+
+  .menu-row[data-disabled] {
+    opacity: 0.43;
+  }
+
+  .menu-divider {
+    margin: 0.17em 0.35em;
+    border-block-start: 1px solid var(--desktop-grid);
+  }
+
+  .preset-parent {
+    position: relative;
+  }
+
+  .preset-flyout {
+    inset-block-start: -0.2em;
+    inset-inline-start: calc(100% + 0.2em);
+    min-inline-size: min(7.1em, 27cqi);
+  }
+
+  .preset-flyout .menu-row {
+    grid-template-columns: 1.15em max-content;
+  }
+
+  .flyout-arrow {
+    inline-size: 0.45em;
+    block-size: 0.45em;
+    justify-self: center;
+    border-block-start: 0.11em solid currentColor;
+    border-inline-end: 0.11em solid currentColor;
+    transform: rotate(45deg);
+  }
+
+  .toggle-box {
+    inline-size: 0.75em;
+    block-size: 0.75em;
+    border: 1px solid var(--desktop-muted);
+    border-radius: 0.1em;
+  }
+
+  :global([data-track-menu]) .track-context,
+  :global([data-track-presets]) .preset-flyout,
+  :global([data-track-confirm]) .track-confirm {
+    visibility: visible;
+  }
+
+  :global([data-track-presets]) .preset-trigger {
+    background: var(--desktop-action);
+  }
+
+  .track-confirm {
+    inset-inline-start: 50cqi;
+    inset-block-end: calc(100% + 0.5rem);
+    inline-size: min(23.5rem, calc(100cqi - 1.1rem));
+    overflow: hidden;
+    transform: translateX(-50%);
+  }
+
+  .confirm-title {
+    padding: 0.45em 1em;
+    border-block-end: 1px solid var(--desktop-grid);
+    background: var(--desktop-surface);
+    font-weight: 600;
+  }
+
+  .confirm-body {
+    display: grid;
+    gap: 1.1em;
+    padding: 1.05em 1.15em;
+  }
+
+  .confirm-body p {
+    margin: 0;
+    white-space: pre-line;
+  }
+
+  .confirm-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.42em;
+  }
+
+  .confirm-buttons span {
+    min-inline-size: 3em;
+    padding: 0.3em 0.75em;
+    border: 1px solid var(--desktop-grid);
+    border-radius: 0.23rem;
+    background: var(--desktop-action);
+    text-align: center;
+  }
+
+  .confirm-buttons .default-choice {
+    border-color: var(--desktop-selection);
+  }
+</style>
