@@ -40,7 +40,6 @@ const trainingStats = [
     <div class="home-hero-copy">
       <span class="home-brand">AegiNext</span>
       <h1 id="home-title">{copy.headline.map((phrase, index) => <>{index > 0 && <wbr />}{phrase}</>)}</h1>
-      <p class="home-introduction">{copy.introduction}</p>
       <div class="home-actions">
         <a class="home-button home-button--primary" href={downloadPath(locale, 'desktop')}>
           {copy.editions.desktop.download}

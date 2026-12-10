@@ -185,7 +185,6 @@ interface EditionCopy {
 
 interface MarketingCopy {
   headline: readonly string[];
-  introduction: string;
   comparison: {
     label: string;
     light: string;
@@ -226,7 +225,6 @@ interface MarketingCopy {
 export const marketingCopy: Record<Locale, MarketingCopy> = {
   'zh-cn': {
     headline: ['下一代', '字幕工作台'],
-    introduction: '原文一轨，译文一轨。看着波形拖动字幕，对准角色开口的那一刻。想强调哪几个字，就给它们加个动效。做好后，直接导出带字幕的视频。',
     comparison: {
       label: '拖动比较浅色和深色主题',
       light: '浅色',
@@ -493,7 +491,6 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
   },
   ja: {
     headline: ['次世代の', '字幕制作環境'],
-    introduction: 'セリフと訳文は別々のトラックに。波形を見て字幕を合わせ、オチのひと言を弾ませます。そのまま字幕付きの動画を書き出せます。',
     comparison: {
       label: 'ドラッグしてライトテーマとダークテーマを比較',
       light: 'ライト',
@@ -760,7 +757,6 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
   },
   en: {
     headline: ['Next-gen subtitle workbench'],
-    introduction: 'One track for the dialogue, one for the translation. Use the waveform to time each line. Give the punchline a little bounce, then export your video with the subtitles in place.',
     comparison: {
       label: 'Drag to compare light and dark themes',
       light: 'Light',
