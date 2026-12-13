@@ -459,12 +459,12 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
       description: '选择烧录字幕和 H.264，打开 GPU 编码，把速度从「标准」调到「极快」，再开始压制并查看进度。',
     },
     modelTraining: {
-      title: '训练候选的数据',
+      title: '训练数据',
       recordings: '训练切片',
       intervals: '人工校对的字幕区间',
       coverage: '已校对的音频覆盖时长',
       hours: '小时',
-      source: '查看训练流程',
+      source: '查看训练数据来源',
     },
     playDemo: '播放演示',
     mobileDemo: {
@@ -725,12 +725,12 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
       description: '字幕の焼き込みと H.264 を選び、GPU エンコードを有効にします。速度を「標準」から「超高速」に変え、エンコードを開始して進捗を確認します。',
     },
     modelTraining: {
-      title: '候補モデルの学習データ',
+      title: '学習データ',
       recordings: '学習用クリップ',
       intervals: '人の手で確認した字幕区間',
       coverage: '確認済みの音声の長さ',
       hours: '時間',
-      source: '学習手順を見る',
+      source: '学習データの出典',
     },
     playDemo: 'デモを再生',
     mobileDemo: {
@@ -991,12 +991,12 @@ export const marketingCopy: Record<Locale, MarketingCopy> = {
       description: 'Select subtitle burn-in and H.264, enable GPU encoding and change the speed from Medium to Superfast. Start the encode and watch its progress.',
     },
     modelTraining: {
-      title: 'Candidate training data',
+      title: 'Training data',
       recordings: 'Training clips',
       intervals: 'Manually reviewed subtitle intervals',
       coverage: 'Reviewed audio coverage',
       hours: 'hours',
-      source: 'Training workflow',
+      source: 'Training data source',
     },
     playDemo: 'Play demo',
     mobileDemo: {

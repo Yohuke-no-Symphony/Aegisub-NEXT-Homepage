@@ -24,17 +24,14 @@ interface Props {
 const { locale } = Astro.props;
 const copy = marketingCopy[locale];
 const mobileDemo = mobileMedia.demo;
-const modelVersion = '2026.12.12.1-context';
-const modelRepository = 'https://github.com/Yohuke-no-Symphony/Aegisub-NEXT-Koumori-Model';
-const modelWorkflow = 'https://github.com/Yohuke-no-Symphony/Aegisub-NEXT-Koumori-Model/blob/33757ceb4c41ae143b4fada8a42f2b992e302183/' + (locale === 'zh-cn'
-  ? 'README.zh-CN.md#3-分析与一键训练'
-  : 'README.md#3-analyze-and-train');
+const modelVersion = '2026.10.25.14';
+const modelDocs = 'https://github.com/Yohuke-no-Symphony/Aegisub-NEXT-Koumori-Model/blob/33757ceb4c41ae143b4fada8a42f2b992e302183/docs';
 const numberFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
 const training = copy.modelTraining;
 const trainingStats = [
-  { label: training.recordings, value: numberFormat.format(75) },
-  { label: training.intervals, value: numberFormat.format(12_030) },
-  { label: training.coverage, value: '≈' + numberFormat.format(53_381.558 / 3600), unit: training.hours },
+  { label: training.recordings, value: numberFormat.format(54) },
+  { label: training.intervals, value: numberFormat.format(11_220) },
+  { label: training.coverage, value: '≈' + numberFormat.format(49_507.595 / 3600), unit: training.hours },
 ];
 ---
 
@@ -63,7 +60,7 @@ const trainingStats = [
       <section slot="details" class="model-training" aria-labelledby="home-model-training-title">
         <div class="model-training-heading">
           <h4 id="home-model-training-title">{training.title}</h4>
-          <a href={modelRepository}>Koumori {modelVersion}</a>
+          <a href={modelDocs + '/generation-snap-training.md'}>Koumori {modelVersion}</a>
         </div>
         <dl class="model-training-stats">
           {trainingStats.map(({ label, value, unit }) => (
@@ -73,7 +70,7 @@ const trainingStats = [
             </div>
           ))}
         </dl>
-        <a class="model-training-source" href={modelWorkflow}>{training.source}</a>
+        <a class="model-training-source" href={modelDocs + '/model-history.md#L99-L120'}>{training.source}</a>
       </section>
     </HomeFeature>
     <HomeFeature id="karaoke" feature={copy.features.karaoke}>
