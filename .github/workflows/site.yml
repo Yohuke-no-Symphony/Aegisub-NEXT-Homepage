@@ -1,26 +1,23 @@
 name: Check and publish site
 
 on:
-  pull_request:
   push:
-    branches: [main]
-  schedule:
-    - cron: '17 * * * *'
-  workflow_dispatch:
+    tags:
+      - 'rel/[0-9]+.[0-9]+.[0-9]+'
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('site-pr-{0}', github.event.pull_request.number) || 'github-pages' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: github-pages
+  cancel-in-progress: false
 
 env:
   ASTRO_TELEMETRY_DISABLED: '1'
 
 jobs:
   build:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    if: github.event.created
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -38,23 +35,19 @@ jobs:
       - run: npm run check
       - run: npm test
       - name: Sync GitHub Releases
-        if: github.event_name != 'pull_request'
         run: npm run releases:sync
       - uses: actions/configure-pages@v5
         id: pages
-        if: github.event_name != 'pull_request'
       - name: Build the site
         env:
           SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
-          REQUIRE_RELEASE_DATA: ${{ github.event_name != 'pull_request' && '1' || '0' }}
+          REQUIRE_RELEASE_DATA: '1'
         run: npm run build
       - uses: actions/upload-pages-artifact@v4
-        if: github.event_name != 'pull_request'
         with:
           path: dist
 
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:
