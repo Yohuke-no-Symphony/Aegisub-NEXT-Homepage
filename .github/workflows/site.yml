@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - 'rel/[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,14 +18,29 @@ env:
 
 jobs:
   build:
-    if: github.event.created
+    if: github.event_name == 'workflow_dispatch' || github.event.created
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pages: read
     steps:
+      - name: Select the latest published website tag
+        if: github.event_name == 'workflow_dispatch'
+        id: website
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/tags?per_page=100" --jq '.[].name')
+          tag=$(printf '%s\n' "$tags" | awk '/^rel\/[0-9]+\.[0-9]+\.[0-9]+$/' | sort -V | tail -n 1)
+          if [[ -z "$tag" ]]; then
+            echo "::error::Publish a rel/x.y.z website tag before refreshing releases."
+            exit 1
+          fi
+          echo "ref=refs/tags/$tag" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v6
         with:
+          ref: ${{ steps.website.outputs.ref || github.sha }}
           lfs: true
           persist-credentials: false
       - uses: actions/setup-node@v6
@@ -35,6 +51,8 @@ jobs:
       - run: npm run check
       - run: npm test
       - name: Sync GitHub Releases
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: npm run releases:sync
       - uses: actions/configure-pages@v5
         id: pages
@@ -43,6 +61,8 @@ jobs:
           SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
           REQUIRE_RELEASE_DATA: '1'
         run: npm run build
+      - name: Verify the desktop update manifest
+        run: node --test tests/desktop-manifest.build.ts
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

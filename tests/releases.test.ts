@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { syncReleases } from "../scripts/sync-releases.ts";
+import { desktopManifest } from "../src/lib/releases/desktop-manifest.ts";
 import { renderReleaseNotes } from "../src/lib/releases/markdown.ts";
 import { normalizeReleases, releaseRepositories } from "../src/lib/releases/model.ts";
 import type { Product } from "../src/lib/site.ts";
@@ -49,6 +50,43 @@ test("reads desktop channels from tags and orders release sequences numerically"
   assert.equal(releases[0].assets["windows-x64"]?.url, beta.assets[0].browser_download_url);
   assert.equal(releases[0].assets["mac-arm64"], undefined);
   assert.equal(releases[2].assets["mac-arm64"]?.url, stable.assets[0].browser_download_url);
+});
+
+test("publishes the highest release of each desktop tag channel and preserves the original notes", () => {
+  const generatedAt = new Date("2026-12-15T12:00:00Z");
+  const stable = { ...githubRelease("desktop", "rel/stable/1.0.0.2", true), name: "   ", body: null };
+  const beta = {
+    ...githubRelease("desktop", "rel/beta/1.0.0.10", false),
+    name: "1.0 Beta 10",
+    body: "## 新增\r\n\r\n- **回放**\r\n",
+  };
+  const releases = normalizeReleases("desktop", [
+    githubRelease("desktop", "rel/stable/1.0.0.1", false),
+    githubRelease("desktop", "rel/beta/1.0.0.9", true),
+    githubRelease("desktop", "rel/beta/1.0.0.65535", false),
+    githubRelease("desktop", "other/mcp-example", false),
+    { ...githubRelease("desktop", "rel/stable/2.0.0.0", false), draft: true },
+    beta,
+    stable,
+  ]);
+  assert.deepEqual(desktopManifest(releases, generatedAt), {
+    schemaVersion: 1,
+    generatedAt: "2026-12-15T12:00:00.000Z",
+    stable: { tag: stable.tag_name, name: stable.tag_name, publishedAt: "2026-12-01T10:30:00.000Z", notes: "" },
+    beta: { tag: beta.tag_name, name: beta.name, publishedAt: "2026-12-01T10:30:00.000Z", notes: beta.body },
+  });
+});
+
+test("reflects edits and withdrawals and keeps missing channels explicitly null", () => {
+  const previous = githubRelease("desktop", "rel/beta/1.0.0.0", false);
+  const latest = githubRelease("desktop", "rel/beta/1.1.0.0", false);
+  const edited = desktopManifest(normalizeReleases("desktop", [previous, { ...latest, body: "Revised" }]));
+  assert.equal(edited.beta?.notes, "Revised");
+  assert.equal(edited.stable, null);
+  const withdrawn = desktopManifest(normalizeReleases("desktop", [previous, { ...latest, draft: true }]));
+  assert.equal(withdrawn.beta?.name, previous.tag_name);
+  assert.equal(desktopManifest([]).beta, null);
+  assert.equal(desktopManifest([]).stable, null);
 });
 
 test("accepts older beta installers and rejects untrusted or unfinished assets", () => {

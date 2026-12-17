@@ -18,6 +18,7 @@ export interface ReleaseAsset {
 
 export interface ProductRelease {
   tag: string;
+  name?: string;
   version: string;
   channel: ReleaseChannel;
   url: string;
@@ -142,6 +143,7 @@ export function normalizeReleases(product: Product, releases: unknown[]): Produc
 
     if (!githubPathMatches(entry.html_url, `/${repository}/releases/tag/${tag}`)
       || typeof entry.published_at !== "string" || !Number.isFinite(Date.parse(entry.published_at))
+      || (typeof entry.name !== "string" && entry.name != null)
       || (typeof entry.body !== "string" && entry.body != null) || !Array.isArray(entry.assets)) {
       throw new Error(`Malformed data for ${repository} release ${tag}`);
     }
@@ -150,6 +152,7 @@ export function normalizeReleases(product: Product, releases: unknown[]): Produc
       order: identity.order,
       release: {
         tag,
+        name: entry.name?.trim() ? entry.name : tag,
         version: identity.version,
         channel: identity.channel,
         url: entry.html_url,

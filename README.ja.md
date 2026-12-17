@@ -31,6 +31,12 @@ npm run dev
 
 `npm run check` で Astro と TypeScript をチェックし、`npm test` でリリース情報の処理をテストします。`npm run build` で静的サイトを生成します。
 
+## デスクトップ版の更新マニフェストを再生成する
+
+公式サイトの `rel/x.y.z` タグをプッシュすると、そのバージョンが公開されます。デスクトップ版のリポジトリから `main` の [site.yml](.github/workflows/site.yml) を呼び出すと、バージョン番号が最も大きい公式サイトの正式タグを使ってダウンロードページ、リリース履歴、`/updates/desktop.json` を再生成します。初回はマニフェストに対応した公式サイトのタグを先に公開してください。シークレットの設定は[デスクトップ版の公開ガイド](https://github.com/Yohuke-no-Symphony/Aegisub-NEXT/blob/main/docs/en/publishing.md)を参照してください。
+
+ローカルでは `npm run releases:sync`、`npm run build`、`node --test tests/desktop-manifest.build.ts` の順に実行し、マニフェストと同期済みのデータを照合します。デプロイに失敗した場合は、Actions で `main` の **Check and publish site** を再実行してください。
+
 ## ガイドを書く
 
 `src/content/docs/<言語>/docs/<製品>/` に Markdown ファイルを追加します。言語は `ja`、`zh-cn`、`en`、製品は `desktop` または `mobile` を指定します。先頭にタイトルと説明を記入し、本文には実際の操作を順番に書きます。

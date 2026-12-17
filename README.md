@@ -31,6 +31,12 @@ Run `npm run releases:sync` while online to fetch GitHub releases for both editi
 
 Run `npm run check` to check Astro and TypeScript, `npm test` to test release data handling, and `npm run build` to generate the static site.
 
+## Refresh the desktop update manifest
+
+Pushing a `rel/x.y.z` website tag publishes that version. The desktop repository dispatches [site.yml](.github/workflows/site.yml) on `main` to rebuild downloads, release history and `/updates/desktop.json` from the highest website release tag. Publish a website tag with manifest support first. The [desktop publishing guide](https://github.com/Yohuke-no-Symphony/Aegisub-NEXT/blob/main/docs/en/publishing.md) covers the cross-repository secret.
+
+Run `npm run releases:sync`, `npm run build` and `node --test tests/desktop-manifest.build.ts` in order to check the manifest against the release snapshot. If deployment fails, run **Check and publish site** on `main` in Actions.
+
 ## Write a guide
 
 Add a Markdown file under `src/content/docs/<locale>/docs/<product>/`. Use `en`, `zh-cn`, or `ja` for the locale and `desktop` or `mobile` for the product. Start with a title and description, then walk the reader through the steps.

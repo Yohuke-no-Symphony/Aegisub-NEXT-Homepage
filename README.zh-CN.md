@@ -31,6 +31,12 @@ npm run dev
 
 `npm run check` 检查 Astro 和 TypeScript，`npm test` 检查发布数据逻辑，`npm run build` 生成静态站点。
 
+## 刷新桌面更新清单
+
+推送 `rel/x.y.z` 官网标签会发布该版本。桌面仓库通过 `workflow_dispatch` 触发官网 `main` 上的 [site.yml](.github/workflows/site.yml)，使用版本号最高的官网正式标签重新构建下载页、发布历史和 `/updates/desktop.json`。首次启用时先发布包含清单功能的官网标签。跨仓库密钥配置见[桌面发布指南](https://github.com/Yohuke-no-Symphony/Aegisub-NEXT/blob/main/docs/zh-cn/publishing.md)。
+
+本地依次运行 `npm run releases:sync`、`npm run build` 和 `node --test tests/desktop-manifest.build.ts`，核对清单与同步快照。部署失败时，在 Actions 中从 `main` 重新运行 **Check and publish site**。
+
 ## 写教程
 
 在 `src/content/docs/<语言>/docs/<产品>/` 新增 `.md`。语言目录为 `zh-cn`、`ja`、`en`，产品目录为 `desktop`、`mobile`。使用以下两个字段开头，正文按实际操作步骤编写。
