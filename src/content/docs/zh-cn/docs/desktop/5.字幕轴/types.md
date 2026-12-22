@@ -1,8 +1,8 @@
 ---
-title: 5.1.字幕样式
+title: 5.2.字幕样式
 description: 字幕样式编辑
 sidebar:
-  order: 510
+  order: 520
 ---
 
 使用样式面板调整字幕样式，并保存样式预设。
@@ -10,7 +10,7 @@ sidebar:
 ## 打开面板
 
 + 在顶部菜单栏中点击`视图`，在子菜单中选择`字幕样式面板`打开所需面板。
-  ![视图子菜单中选择字幕样式面板。](../../../../../assets/docs/subtitles/types/openview.jpg)
+  ![视图子菜单中选择字幕样式面板。](../../../../../../assets/docs/subtitles/types/openview.jpg)
 
 ## 字幕样式设置
 

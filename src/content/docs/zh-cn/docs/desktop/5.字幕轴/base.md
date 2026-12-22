@@ -1,8 +1,8 @@
 ---
-title: 5.字幕轴编辑
+title: 5.1.字幕轴编辑
 description: 基础的时间轴字幕编辑创建
 sidebar:
-  order: 500
+  order: 510
 ---
 
 使用时间轴面板添加基础字幕轴以及字幕列表面板添加字幕。
@@ -10,12 +10,12 @@ sidebar:
 ## 打开面板
 
 + 在顶部菜单栏中点击`视图`，在子菜单中选择`时间轴`以及`字幕列表面板`打开所需面板。
-  ![视图子菜单中选择时间轴和字幕列表面板。](../../../../../assets/docs/subtitles/base/open-timeline.jpg)
+  ![视图子菜单中选择时间轴和字幕列表面板。](../../../../../../assets/docs/subtitles/base/open-timeline.jpg)
 
 ## 轨道
 
 + 在时间轴面板轨道控制区右键可对轨道进行**添加**、**重命名**、**删除**等功能。
-  ![轨道控制区，在面板中央主体内容左侧区域。](../../../../../assets/docs/subtitles/base/track.jpg)
+  ![轨道控制区，在面板中央主体内容左侧区域。](../../../../../../assets/docs/subtitles/base/track.jpg)
 
 ## 添加字幕轴
 
