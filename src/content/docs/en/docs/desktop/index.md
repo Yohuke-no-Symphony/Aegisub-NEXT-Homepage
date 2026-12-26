@@ -16,7 +16,7 @@ Pick a short video with a line of dialogue. You'll start a project, add one subt
 
 1. Click the heading of a subtitle track in the timeline to select it. Use **Add track** if you need a new one.
 2. Press Space to play. Press `F8` when the line starts and `F9` when it ends. A subtitle clip appears on the timeline.
-3. Type the line in the **Subtitles** panel. Drag the clip's left edge to adjust the start and its right edge to adjust the end. Play the line again to check the timing against the audio.
+3. In the **Subtitles** panel, type the line in **Subtitle text**. Drag the clip's left edge to adjust the start and its right edge to adjust the end. Play the line again to check the timing against the audio.
 
 ## Save and export
 
