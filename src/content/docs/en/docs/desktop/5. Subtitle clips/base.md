@@ -1,7 +1,7 @@
 ---
 title: 5.1. Create and edit subtitle clips
 description: Set the timing of a subtitle clip on the timeline, check it against the audio, and enter the text.
-slug: en/docs/desktop/5字幕轴/base
+slug: en/docs/desktop/subtitle/base
 sidebar:
   order: 510
 ---

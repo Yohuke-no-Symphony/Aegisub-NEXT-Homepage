@@ -1,7 +1,7 @@
 ---
 title: 5.1. 字幕クリップの作成と編集
 description: タイムラインで字幕の開始・終了時刻を決め、音声を確認しながら字幕一覧にセリフを入力します。
-slug: ja/docs/desktop/5字幕轴/base
+slug: ja/docs/desktop/subtitle/base
 sidebar:
   order: 510
 ---

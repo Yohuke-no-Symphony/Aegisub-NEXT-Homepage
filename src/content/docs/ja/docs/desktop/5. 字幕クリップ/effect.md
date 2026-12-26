@@ -1,7 +1,7 @@
 ---
 title: 5.3. 字幕のエフェクト
 description: 歌詞のハイライトのタイミングを調整し、キーフレームやスクリプトで字幕に動きを付けます。
-slug: ja/docs/desktop/5字幕轴/effect
+slug: ja/docs/desktop/subtitle/effect
 sidebar:
   order: 530
 ---

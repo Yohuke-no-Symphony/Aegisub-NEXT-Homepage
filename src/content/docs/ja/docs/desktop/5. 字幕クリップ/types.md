@@ -1,7 +1,7 @@
 ---
 title: 5.2. 字幕のスタイル
 description: 字幕の文字サイズ、輪郭、影、表示位置を調整し、スタイルをプリセットとして保存・適用します。
-slug: ja/docs/desktop/5字幕轴/types
+slug: ja/docs/desktop/subtitle/types
 sidebar:
   order: 520
 ---

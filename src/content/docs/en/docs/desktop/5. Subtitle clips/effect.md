@@ -1,7 +1,7 @@
 ---
 title: 5.3. Subtitle effects
 description: Time karaoke highlights, animate subtitles with keyframes, and apply effect scripts.
-slug: en/docs/desktop/5字幕轴/effect
+slug: en/docs/desktop/subtitle/effect
 sidebar:
   order: 530
 ---

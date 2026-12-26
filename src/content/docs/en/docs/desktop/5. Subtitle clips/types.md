@@ -1,7 +1,7 @@
 ---
 title: 5.2. Subtitle styles
 description: Adjust font size, outlines, shadows, and placement, then save and apply style presets.
-slug: en/docs/desktop/5字幕轴/types
+slug: en/docs/desktop/subtitle/types
 sidebar:
   order: 520
 ---

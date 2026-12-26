@@ -1,6 +1,7 @@
 ---
 title: 5.2.字幕样式
 description: 字幕样式编辑
+slug: zh-cn/docs/desktop/subtitle/types
 sidebar:
   order: 520
 ---

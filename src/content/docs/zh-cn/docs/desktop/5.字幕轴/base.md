@@ -1,6 +1,7 @@
 ---
 title: 5.1.字幕轴编辑
 description: 基础的时间轴字幕编辑创建
+slug: zh-cn/docs/desktop/subtitle/base
 sidebar:
   order: 510
 ---

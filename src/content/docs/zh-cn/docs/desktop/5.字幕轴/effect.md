@@ -1,6 +1,7 @@
 ---
 title: 5.3.字幕特效
 description: 字幕特效编辑
+slug: zh-cn/docs/desktop/subtitle/effect
 sidebar:
   order: 530
 ---
